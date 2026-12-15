@@ -1,0 +1,24 @@
+name: iPhone-app bouwen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bouw:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: App bouwen
+        run: bash ios/build.sh
+      - name: Klaarzetten bij Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete laatste --yes --cleanup-tag || true
+          gh release create laatste Pistelog.ipa --title "Pistelog (laatste versie)" --notes "Download Pistelog.ipa en zet hem met Sideloadly op je iPhone."

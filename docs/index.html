@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Pistelog</title>
+<meta name="description" content="Persoonlijke ski-tracker: snelheid, helling, runs, afstand, hoogtemeters en route.">
+<meta name="theme-color" content="#ff7a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pistelog">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<main>
+  <section id="vandaag" class="scherm">
+    <div class="lucht" id="live-lucht">
+      <div id="live-kop"></div>
+      <svg id="live-berg" class="berg" aria-hidden="true"></svg>
+    </div>
+    <div id="live-tegels"></div>
+  </section>
+
+  <section id="kaart" class="scherm" hidden>
+    <div id="kaartvlak"></div>
+    <div class="kaartbalk">
+      <div class="keuze" id="kaartlaag" role="group" aria-label="Kaartlaag">
+        <button data-laag="sat">Satelliet</button><button data-laag="topo">Kaart</button><button data-laag="leeg">Alleen route</button>
+      </div>
+      <button class="schakel" id="pistes" aria-pressed="false">Pistes</button>
+    </div>
+    <button id="centreer" class="rond" aria-label="Hele route tonen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <div id="kaartvoet"></div>
+  </section>
+
+  <section id="dagen" class="scherm" hidden></section>
+  <section id="detail" class="scherm" hidden></section>
+</main>
+
+<div id="knoppen"></div>
+
+<nav>
+  <button data-tab="vandaag"><svg viewBox="0 0 24 24"><path d="M2 19 9 7l4 6 2.5-3.5L22 19z"/></svg>Vandaag</button>
+  <button data-tab="kaart"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"/></svg>Kaart</button>
+  <button data-tab="dagen"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Dagen</button>
+</nav>
+
+<dialog id="blad"></dialog>
+<div id="melding" role="status"></div>
+<div id="zak" hidden><p>Pistelog neemt op.<br>Houd je vinger 2 seconden op het scherm om terug te gaan.</p></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="engine.js"></script>
+<script src="demo.js"></script>
+<script src="gps.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
