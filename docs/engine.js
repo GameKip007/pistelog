@@ -15,8 +15,7 @@
     swing: 20,         // m, zoveel moet de hoogte omkeren voordat een lift of run "klaar" is
     minDrop: 30,       // m, kleinere afdalingen tellen niet als run
     minRunSpeed: 3.5,  // m/s, wie nooit harder gaat dan dit, loopt
-    minGrade: 0.03,    // 3% gemiddeld verval; vlakker is het een trein, bus of wandeling
-    maxCruise: 25,     // m/s (90 km/h), wie dit het grootste deel van de rit haalt, rijdt
+    minGrade: 0.03,    // 3% gemiddeld verval; vlakker is het een trein of bus
     smooth: 7000,      // ms, middeling van de hoogte (naar beide kanten)
     slopePath: 120,    // m, stuk piste waarover de helling wordt gemeten
     gap: 180000,       // ms, na zo'n lang gat in de GPS begint een nieuw stuk
@@ -181,7 +180,7 @@
         const len = d[L.j] - d[L.i], moving = [];
         let max = 0;
         for (let q = L.i; q <= L.j; q++) { if (v[q] > max) max = v[q]; if (v[q] > 1) moving.push(v[q]); }
-        if (max < CFG.minRunSpeed || median(moving) > CFG.maxCruise) return;
+        if (max < CFG.minRunSpeed) return;
         // kaarsrecht met vaste snelheid naar beneden = met de gondel terug
         const net = dist(p.lat[L.i], p.lon[L.i], p.lat[L.j], p.lon[L.j]), m = median(moving);
         const steady = moving.filter(x => Math.abs(x - m) < 0.1 * m).length / (moving.length || 1);
@@ -296,7 +295,7 @@
   }
 
   // Ophogen als de rekenregels veranderen: de app rekent bewaarde dagen dan opnieuw uit.
-  const VERSIE = 2;
+  const VERSIE = 3;
 
   const api = { VERSIE, CFG, analyse, profile, gpx, dist };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;

@@ -66,7 +66,7 @@ Apple laat een app met een gratis account 7 dagen werken. Installeer Pistelog du
 
 ## Hoe meet Pistelog?
 
-- **Runs**: een afdaling van minstens 30 hoogtemeters. Stijg je daarna 20 meter of meer, dan is de run klaar. Twee pistes achter elkaar zonder lift ertussen zijn samen een run. Een trein- of busrit telt niet mee: de afdaling moet gemiddeld minstens 3% zijn en je mag niet het grootste deel harder dan 90 km/u gaan.
+- **Runs**: een afdaling van minstens 30 hoogtemeters. Stijg je daarna 20 meter of meer, dan is de run klaar. Twee pistes achter elkaar zonder lift ertussen zijn samen een run. Een trein- of busrit door het dal telt niet mee, want de afdaling moet gemiddeld minstens 3% zijn. Er zit geen maximum op je snelheid.
 - **Max speed**: de snelheid van de GPS-chip, alleen tijdens runs. Een losse uitschieter telt niet mee.
 - **Slope**: hoogteverschil over stukken van ongeveer 120 meter piste. De kleur per run is een schatting uit die helling, niet de officiële kleur van de piste.
 - **Ski distance en ski vertical**: alleen tijdens runs. Liften en een gondel naar beneden tellen niet mee.

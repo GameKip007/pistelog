@@ -107,6 +107,6 @@ test('een treinrit is geen run', () => {
   assert.equal(s.runs, 0); assert.equal(s.maxSpeed, 0); assert.ok(Math.abs(s.total - 17300) < 400, 'totaal ' + s.total);
 });
 test('de skibus door het dal is geen run', () => assert.equal(rit({ km: 10, van: 1584, naar: 1377, kmu: 55 }).runs, 0));
-test('een snelle autorit een berg af is geen run', () => assert.equal(rit({ km: 12, van: 1400, naar: 900, kmu: 110 }).runs, 0));
+test('hard skien mag: 130 km/u op een steile piste telt volledig', () => { const s = rit({ km: 6, van: 2800, naar: 1400, kmu: 115, wissel: 0.15 }); assert.equal(s.runs, 1); assert.ok(s.maxSpeed > 128 && s.maxSpeed < 135, 'top ' + s.maxSpeed); });
 test('een oefenweide van 6% telt wel', () => assert.equal(rit({ km: 0.7, van: 1442, naar: 1400, kmu: 15, wissel: 0.15 }).runs, 1));
 test('een vlak bospad van 4% telt wel', () => assert.equal(rit({ km: 2, van: 1480, naar: 1400, kmu: 22, wissel: 0.15 }).runs, 1));

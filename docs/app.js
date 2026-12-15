@@ -85,9 +85,9 @@
       const laatste = S.dagen[0];
       kopStand = 'rust';
       kop.innerHTML = `<div class="kop"><h1>${hoofd(datum(Date.now()))}</h1>
+        ${laatste ? `<button class="vorige" data-dag="${esc(laatste.id)}">Vorige keer: <b>${esc(titel(laatste))}</b><br>${nf(laatste.stats.maxSpeed, 1)} km/h, ${km(laatste.stats.skiDist)} km, ${laatste.stats.runs}${mv(laatste.stats.runs)}</button>` : '<button class="vorige" data-doe="voorbeeld"><b>Bekijk een voorbeelddag</b></button>'}
         <button class="grootknop" data-doe="start">Start</button>
-        <p class="onder-start">${Gps.kind === 'native' ? 'Na het starten mag je telefoon op slot.' : 'Webversie: meet alleen zolang je scherm aan is.'}</p>
-        ${laatste ? `<button class="vorige" data-dag="${esc(laatste.id)}">Vorige keer: <b>${esc(titel(laatste))}</b><br>${nf(laatste.stats.maxSpeed, 1)} km/h, ${km(laatste.stats.skiDist)} km, ${laatste.stats.runs}${mv(laatste.stats.runs)}</button>` : '<button class="vorige" data-doe="voorbeeld"><b>Bekijk een voorbeelddag</b></button>'}</div>`;
+        <p class="onder-start">${Gps.kind === 'native' ? 'Na het starten mag je telefoon op slot.' : 'Webversie: meet alleen zolang je scherm aan is.'}</p></div>`;
       berg($('#live-berg'), laatste ? laatste.profiel : RUG, laatste ? laatste.runs : [], { boven: 30 });
       $('#live-tegels').innerHTML = ''; $('#knoppen').innerHTML = '';
       return;
