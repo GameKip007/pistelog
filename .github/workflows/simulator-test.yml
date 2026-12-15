@@ -1,0 +1,51 @@
+name: Test op nagebootste iPhone
+on:
+  push:
+    branches: [simulator-test]
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Bouwen voor de simulator
+        run: |
+          set -euo pipefail
+          APP=sim/Pistelog.app; mkdir -p $APP uit
+          xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -fobjc-arc -fmodules -O2 -Wall -Wno-unused-parameter ios/main.m -framework UIKit -framework Foundation -framework WebKit -framework CoreLocation -o $APP/Pistelog
+          cp -R docs $APP/www; cp ios/icons/*.png ios/Info.plist $APP/
+          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $APP/Info.plist
+          # alleen voor de test: tik na 6 s op Start, want simctl kan niet tikken
+          cat >> $APP/www/app.js <<'JS'
+          ;(function(){var q=new Date();setTimeout(function(){if(document.querySelector('[data-doe=start]'))document.querySelector('[data-doe=start]').click();},6000);
+          setTimeout(function(){document.querySelector('[data-tab=kaart]').click();},75000);
+          setTimeout(function(){document.querySelector('[data-tab=vandaag]').click();},100000);})();
+          JS
+          codesign --force --sign - $APP
+      - name: Starten en meten
+        run: |
+          set -uo pipefail
+          xcrun simctl list devices available | grep iPhone | head
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-7] ' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
+          xcrun simctl install $ID sim/Pistelog.app
+          xcrun simctl privacy $ID grant location nl.pistelog.app
+          xcrun simctl location $ID start --speed=15 --interval=1 46.9836,10.3186 46.9900,10.3150 46.9960,10.3100 47.0010,10.3040 47.0060,10.2980 47.0120,10.2920
+          xcrun simctl launch $ID nl.pistelog.app
+          sleep 4;  xcrun simctl io $ID screenshot uit/1-start.png
+          sleep 30; xcrun simctl io $ID screenshot uit/2-live.png
+          D=$(xcrun simctl get_app_container $ID nl.pistelog.app data); F="$D/Library/Application Support/opname.csv"
+          echo "regels voorgrond: $(wc -l < "$F")"
+          # andere app ervoor: Pistelog staat nu op de achtergrond
+          xcrun simctl launch $ID com.apple.Preferences; sleep 3; A=$(wc -l < "$F"); sleep 30; B=$(wc -l < "$F")
+          echo "op achtergrond: $A -> $B regels in 30 s"
+          xcrun simctl launch $ID nl.pistelog.app; sleep 14; xcrun simctl io $ID screenshot uit/3-kaart.png
+          sleep 22; xcrun simctl io $ID screenshot uit/4-terug.png
+          # hard afsluiten en opnieuw openen: opname moet doorgaan
+          xcrun simctl terminate $ID nl.pistelog.app; C=$(wc -l < "$F"); sleep 2; xcrun simctl launch $ID nl.pistelog.app; sleep 12
+          echo "na afsluiten: $C -> $(wc -l < "$F") regels"; xcrun simctl io $ID screenshot uit/5-herstart.png
+          head -4 "$F"; tail -2 "$F"; ls "$D/Library/Application Support"
+          find ~/Library/Logs/DiagnosticReports -name 'Pistelog*' | head
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: beelden, path: uit }
