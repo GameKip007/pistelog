@@ -2,6 +2,8 @@ name: Test op nagebootste iPhone
 on:
   push:
     branches: [simulator-test]
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: macos-26
@@ -46,6 +48,8 @@ jobs:
           echo "na afsluiten: $C -> $(wc -l < "$F") regels"; xcrun simctl io $ID screenshot uit/5-herstart.png
           head -4 "$F"; tail -2 "$F"; ls "$D/Library/Application Support"
           find ~/Library/Logs/DiagnosticReports -name 'Pistelog*' | head
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: beelden, path: uit }
+      - name: Beelden in deze testtak zetten
+        run: |
+          sips -Z 1300 uit/*.png >/dev/null
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git add -f uit && git commit -qm "Beelden van de test" && git push -q
