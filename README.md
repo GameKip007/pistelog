@@ -66,13 +66,13 @@ Apple laat een app met een gratis account 7 dagen werken. Installeer Pistelog du
 
 ## Hoe meet Pistelog?
 
-- **Runs**: een afdaling van minstens 30 hoogtemeters. Stijg je daarna 20 meter of meer, dan is de run klaar. Twee pistes achter elkaar zonder lift ertussen zijn samen een run.
+- **Runs**: een afdaling van minstens 30 hoogtemeters. Stijg je daarna 20 meter of meer, dan is de run klaar. Twee pistes achter elkaar zonder lift ertussen zijn samen een run. Een trein- of busrit telt niet mee: de afdaling moet gemiddeld minstens 3% zijn en je mag niet het grootste deel harder dan 90 km/u gaan.
 - **Max speed**: de snelheid van de GPS-chip, alleen tijdens runs. Een losse uitschieter telt niet mee.
 - **Slope**: hoogteverschil over stukken van ongeveer 120 meter piste. De kleur per run is een schatting uit die helling, niet de officiële kleur van de piste.
 - **Ski distance en ski vertical**: alleen tijdens runs. Liften en een gondel naar beneden tellen niet mee.
 - **Duration**: de hele opname zonder pauzes. De balk eronder laat zien hoeveel daarvan op de piste en in de lift was.
 
-Telt hij te veel of te weinig runs? Boven in `docs/engine.js` staan de instellingen (`minDrop`, `swing`).
+Telt hij te veel of te weinig runs? Boven in `docs/engine.js` staan de instellingen (`minDrop`, `swing`, `minGrade`). Verhoog daarna `VERSIE` onderaan dat bestand, dan rekent de app je bewaarde dagen opnieuw uit.
 
 ## Wat gaat er over internet?
 

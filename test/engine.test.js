@@ -90,3 +90,23 @@ test('live: weet of je in de lift zit of aan het skien bent', () => {
   assert.equal(deel((r.p.t[l.i] + r.p.t[l.j]) / 2), 2);
   assert.equal(deel(x.t0 + (x.t1 - x.t0) * 0.4), 1);
 });
+
+// Nagemaakt naar een echte testrit: trein, hoogte begint 30 m te hoog en zakt dan langzaam.
+// wissel: hoeveel de snelheid op en neer gaat (een skier is nooit zo gelijkmatig als een gondel)
+function rit({ km, van, naar, kmu, hobbel = 0, wissel = 0 }) {
+  const lines = ['R,1000000'], v0 = kmu / 3.6; let t = 1e6, s = 0;
+  for (let i = 0; s < km * 1000; i++) {
+    const v = v0 * (1 + wissel * Math.sin(i / 11)); s += v;
+    const f = Math.min(1, s / (km * 1000)), z = van + (naar - van) * f + Math.sin(i / 9) * hobbel * Math.max(0, 1 - f * 4);
+    lines.push([t += 1000, (51.44 + f * km / 111.195).toFixed(6), 5.48, z.toFixed(1), 3, 4, (v * Math.min(1, i / 60)).toFixed(2)].join(','));
+  }
+  return E.analyse(lines).stats;
+}
+test('een treinrit is geen run', () => {
+  const s = rit({ km: 17.3, van: 48, naar: 8, kmu: 136, hobbel: 8 });
+  assert.equal(s.runs, 0); assert.equal(s.maxSpeed, 0); assert.ok(Math.abs(s.total - 17300) < 400, 'totaal ' + s.total);
+});
+test('de skibus door het dal is geen run', () => assert.equal(rit({ km: 10, van: 1584, naar: 1377, kmu: 55 }).runs, 0));
+test('een snelle autorit een berg af is geen run', () => assert.equal(rit({ km: 12, van: 1400, naar: 900, kmu: 110 }).runs, 0));
+test('een oefenweide van 6% telt wel', () => assert.equal(rit({ km: 0.7, van: 1442, naar: 1400, kmu: 15, wissel: 0.15 }).runs, 1));
+test('een vlak bospad van 4% telt wel', () => assert.equal(rit({ km: 2, van: 1480, naar: 1400, kmu: 22, wissel: 0.15 }).runs, 1));

@@ -186,7 +186,20 @@
 
   function samenvatting(id, plaats, lines) {
     const r = Engine.analyse(lines);
-    return { id, plaats, stats: r.stats, profiel: Engine.profile(r, 140), runs: r.runs.map(({ t0, t1, drop, dist, max, slope, avgSlope, grade, time }) => ({ t0, t1, drop, dist, max, slope, avgSlope, grade, time })) };
+    return { id, plaats, versie: Engine.VERSIE, stats: r.stats, profiel: Engine.profile(r, 140), runs: r.runs.map(({ t0, t1, drop, dist, max, slope, avgSlope, grade, time }) => ({ t0, t1, drop, dist, max, slope, avgSlope, grade, time })) };
+  }
+  // Na een update met andere rekenregels: bewaarde dagen opnieuw uitrekenen uit de ruwe metingen.
+  async function bijwerken() {
+    let gedaan = false;
+    for (let i = 0; i < S.dagen.length; i++) {
+      const d = S.dagen[i]; if (d.versie === Engine.VERSIE) continue;
+      try {
+        const lines = ((await Gps.get('dag-' + d.id)) || '').split('\n').filter(Boolean);
+        if (lines.length < 10) continue; // geen metingen gevonden: oude cijfers laten staan
+        S.dagen[i] = samenvatting(d.id, d.plaats, lines); gedaan = true;
+      } catch (e) { console.error(e); }
+    }
+    if (gedaan) await bewaarIndex();
   }
   async function bewaarIndex() { S.dagen.sort((a, b) => b.stats.started - a.stats.started); await Gps.put('dagen', JSON.stringify(S.dagen)); }
   async function plaatsnaam(r) {
@@ -434,6 +447,7 @@
 
   (async () => {
     try { const s = await Gps.get('dagen'); S.dagen = s ? JSON.parse(s) : []; } catch (e) { console.error(e); S.dagen = []; melding('Je dagen konden niet worden geladen.'); }
+    await bijwerken();
     const r = await Gps.init();
     if (r.state !== 'idle') { S.state = r.state; S.id = r.id; S.lines = r.lines; S.res = Engine.analyse(S.lines, { now: Date.now() }); }
     wissel('vandaag');
