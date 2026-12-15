@@ -19,9 +19,8 @@ jobs:
           plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $APP/Info.plist
           # alleen voor de test: tik na 6 s op Start, want simctl kan niet tikken
           cat >> $APP/www/app.js <<'JS'
-          ;(function(){var q=new Date();setTimeout(function(){if(document.querySelector('[data-doe=start]'))document.querySelector('[data-doe=start]').click();},6000);
-          setTimeout(function(){document.querySelector('[data-tab=kaart]').click();},75000);
-          setTimeout(function(){document.querySelector('[data-tab=vandaag]').click();},100000);})();
+          ;(function(){var k=function(t,q){setTimeout(function(){var e=document.querySelector(q);if(e)e.click();},t);};
+          k(4000,'[data-doe=voorbeeld]');k(14000,'[data-doe=naar-kaart]');k(32000,'#pistes');k(50000,'[data-laag=topo]');k(66000,'[data-krun="7"]');k(67000,'[data-laag=sat]');})();
           JS
           codesign --force --sign - $APP
       - name: Starten en meten
@@ -32,22 +31,12 @@ jobs:
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
           xcrun simctl install $ID sim/Pistelog.app
           xcrun simctl privacy $ID grant location nl.pistelog.app
-          xcrun simctl location $ID start --speed=15 --interval=1 46.9836,10.3186 46.9900,10.3150 46.9960,10.3100 47.0010,10.3040 47.0060,10.2980 47.0120,10.2920
           xcrun simctl launch $ID nl.pistelog.app
-          sleep 4;  xcrun simctl io $ID screenshot uit/1-start.png
-          sleep 30; xcrun simctl io $ID screenshot uit/2-live.png
-          D=$(xcrun simctl get_app_container $ID nl.pistelog.app data); F="$D/Library/Application Support/opname.csv"
-          echo "regels voorgrond: $(wc -l < "$F")"
-          # andere app ervoor: Pistelog staat nu op de achtergrond
-          xcrun simctl launch $ID com.apple.Preferences; sleep 3; A=$(wc -l < "$F"); sleep 30; B=$(wc -l < "$F")
-          echo "op achtergrond: $A -> $B regels in 30 s"
-          xcrun simctl launch $ID nl.pistelog.app; sleep 14; xcrun simctl io $ID screenshot uit/3-kaart.png
-          sleep 22; xcrun simctl io $ID screenshot uit/4-terug.png
-          # hard afsluiten en opnieuw openen: opname moet doorgaan
-          xcrun simctl terminate $ID nl.pistelog.app; C=$(wc -l < "$F"); sleep 2; xcrun simctl launch $ID nl.pistelog.app; sleep 12
-          echo "na afsluiten: $C -> $(wc -l < "$F") regels"; xcrun simctl io $ID screenshot uit/5-herstart.png
-          head -4 "$F"; tail -2 "$F"; ls "$D/Library/Application Support"
-          find ~/Library/Logs/DiagnosticReports -name 'Pistelog*' | head
+          sleep 11; xcrun simctl io $ID screenshot uit/1-dag.png
+          sleep 17; xcrun simctl io $ID screenshot uit/2-satelliet.png
+          sleep 18; xcrun simctl io $ID screenshot uit/3-pistes.png
+          sleep 17; xcrun simctl io $ID screenshot uit/4-topo.png
+          sleep 14; xcrun simctl io $ID screenshot uit/5-run.png
       - name: Beelden in deze testtak zetten
         run: |
           sips -Z 1300 uit/*.png >/dev/null
