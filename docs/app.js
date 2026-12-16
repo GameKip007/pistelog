@@ -23,15 +23,15 @@
     const rest = Math.max(0, s.duration - s.skiTime - s.liftTime), w = x => Math.max(0.5, x / (s.duration || 1) * 100);
     const hoek = Math.min(50, s.slope), ry = 42 - Math.tan(hoek * Math.PI / 180) * 70;
     const t = (naam, waarde, eenheid, bij, extra) => `<div class="tegel ${extra || ''}"><span class="naam">${naam}</span><span class="waarde">${waarde}${eenheid ? `<small>${eenheid}</small>` : ''}</span>${bij}</div>`;
-    const bij = (...p) => '<div class="bij">' + p.map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('') + '</div>';
+    const bij = (...p) => '<div class="bij">' + p.map(([n, v, k]) => `<span class="${k || ''}">${n} <b>${v}</b></span>`).join('') + '</div>';
     return '<div class="tegels">' +
       t('Max speed', nf(s.maxSpeed, 1), 'km/h', bij(['gemiddeld', nf(s.avgSpeed, 1)]), 'top') +
       t('Ski distance', km(s.skiDist), 'km', bij(['lift', km(s.liftDist)], ['totaal', km(s.total)]), 'top') +
       t('Ski vertical', nf(s.vertical), 'm', bij(['omhoog', nf(s.climb)])) +
-      t('Max altitude', nf(s.maxAlt), 'm', bij(['laagste', nf(s.minAlt)], ['verschil', s.maxAlt === null ? '–' : nf(s.maxAlt - s.minAlt)])) +
+      t('Max altitude', nf(s.maxAlt), 'm', bij(['laagste', nf(s.minAlt)], ['verschil', s.maxAlt === null ? '–' : nf(s.maxAlt - s.minAlt), 'alleen-dag'])) +
       t('Runs', s.runs, '', `<div class="bollen">${runs.map(r => `<i class="bol bg-${r.grade}"></i>`).join('')}</div>`) +
       t('Slope', nf(s.slope) + '°', '', bij(['gemiddeld', nf(s.avgSlope) + '°']) +
-        (s.runs ? `<svg class="hoek" viewBox="0 0 130 44" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M0 42H70V${Math.max(1, ry).toFixed(1)}Z" fill="currentColor"/></svg>` : '')) +
+        (s.runs ? `<svg class="hoek" viewBox="0 0 72 44" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M0 42H70V${Math.max(1, ry).toFixed(1)}Z" fill="currentColor"/></svg>` : '')) +
       `<div class="tegel breed"><span class="naam">Duration</span><span class="waarde">${hms(s.duration)}</span>
         <div class="balk"><i class="k1" style="width:${w(s.skiTime)}%"></i><i class="k2" style="width:${w(s.liftTime)}%"></i><i class="k3" style="width:${w(rest)}%"></i></div>
         <div class="uitleg"><span><i class="k1"></i>op de piste <b>${hm(s.skiTime)}</b></span><span><i class="k2"></i>in de lift <b>${hm(s.liftTime)}</b></span><span><i class="k3"></i>overig <b>${hm(rest)}</b></span></div></div>` +
