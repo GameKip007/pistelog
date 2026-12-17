@@ -22,6 +22,7 @@
     put(key, text) { return this.send('save', { name: key, text }); },
     del(key) { return this.send('remove', { name: key }); },
     share(name, text) { return this.send('share', { name, text }); },
+    shareText(text) { return this.send('shareText', { text }); },
   };
 
   const web = {
@@ -81,6 +82,10 @@
     async clear() { this.end(); this.lines = []; this.flushed = 0; this.chunk = 0; this.state = 'idle'; this.id = null; await this.del('opname-status'); await this.tx('readwrite', s => s.delete(this.range)); },
     async pull(from) { return this.lines.slice(from); },
     async status() { return { state: this.state, id: this.id, error: this.error }; },
+    async shareText(text) {
+      if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(text); return 'gekopieerd'; } catch (e) { /* geen klembord */ }
+    },
     async share(name, text) {
       const f = new File([text], name, { type: 'application/octet-stream' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }

@@ -302,6 +302,14 @@ static NSNumber *TaskKey(id<WKURLSchemeTask> task) { return @((uintptr_t)(__brid
     if ([url.scheme isEqualToString:@"https"]) [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
 }
 
+// Het gewone deelmenu van de iPhone: de gebruiker kiest zelf met wie hij deelt.
+- (void)openShareSheet:(id)item {
+    if (self.presentedViewController) return;
+    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[item] applicationActivities:nil];
+    sheet.popoverPresentationController.sourceView = self.view;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
 // Opdrachten uit gps.js
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message replyHandler:(void (^)(id _Nullable, NSString *_Nullable))reply {
     NSDictionary *m = [message.body isKindOfClass:NSDictionary.class] ? message.body : @{};
@@ -331,14 +339,13 @@ static NSNumber *TaskKey(id<WKURLSchemeTask> task) { return @((uintptr_t)(__brid
         reply([NSString stringWithContentsOfURL:[self fileNamed:m[@"name"]] encoding:NSUTF8StringEncoding error:nil] ?: @"", nil);
     } else if ([cmd isEqualToString:@"remove"]) {
         [NSFileManager.defaultManager removeItemAtURL:[self fileNamed:m[@"name"]] error:nil]; reply(ok, nil);
+    } else if ([cmd isEqualToString:@"shareText"]) {
+        [self openShareSheet:m[@"text"] ?: @""]; reply(ok, nil);
     } else if ([cmd isEqualToString:@"share"]) {
         NSString *name = [(NSString *)m[@"name"] stringByReplacingOccurrencesOfString:@"/" withString:@"-"];
         NSURL *url = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:name];
         [(NSString *)m[@"text"] writeToURL:url atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[url] applicationActivities:nil];
-        sheet.popoverPresentationController.sourceView = self.view;
-        [self presentViewController:sheet animated:YES completion:nil];
-        reply(ok, nil);
+        [self openShareSheet:url]; reply(ok, nil);
     } else {
         reply(nil, @"Onbekende opdracht");
     }

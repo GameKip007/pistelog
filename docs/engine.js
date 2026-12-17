@@ -178,8 +178,8 @@
         }
         if (L.drop < CFG.minDrop || verval < CFG.minGrade) return;
         const len = d[L.j] - d[L.i], moving = [];
-        let max = 0;
-        for (let q = L.i; q <= L.j; q++) { if (v[q] > max) max = v[q]; if (v[q] > 1) moving.push(v[q]); }
+        let max = 0, top = L.i;
+        for (let q = L.i; q <= L.j; q++) { if (v[q] > max) { max = v[q]; top = q; } if (v[q] > 1) moving.push(v[q]); }
         if (max < CFG.minRunSpeed) return;
         // kaarsrecht met vaste snelheid naar beneden = met de gondel terug
         const net = dist(p.lat[L.i], p.lon[L.i], p.lat[L.j], p.lon[L.j]), m = median(moving);
@@ -206,7 +206,7 @@
         for (let q = L.i; q <= L.j; q++) kind[q] = 1;
         runs.push({
           i: L.i, j: L.j, t0: p.t[L.i], t1: p.t[L.j], drop: L.drop, dist: len,
-          max: max * 3.6, time: activeTime(p, v, L.i, L.j), move: movingTime(p, v, L.i, L.j),
+          max: max * 3.6, top, tTop: p.t[top], time: activeTime(p, v, L.i, L.j), move: movingTime(p, v, L.i, L.j),
           slope: pick(0.98), avgSlope,
           // grenzen uit de pistenorm: 25% = 14 graden, 40% = 22 graden
           grade: steep <= 14 ? 'blauw' : steep <= 21.8 ? 'rood' : 'zwart',

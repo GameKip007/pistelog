@@ -70,6 +70,9 @@ Apple laat een app met een gratis account 7 dagen werken. Installeer SKI MOTION 
 
 - **Runs**: een afdaling van minstens 30 hoogtemeters. Stijg je daarna 20 meter of meer, dan is de run klaar. Twee pistes achter elkaar zonder lift ertussen zijn samen een run. Een trein- of busrit door het dal telt niet mee, want de afdaling moet gemiddeld minstens 3% zijn. Er zit geen maximum op je snelheid.
 - **Max speed**: de snelheid van de GPS-chip, alleen tijdens runs. Een losse uitschieter telt niet mee.
+- **Records**: na het opslaan zie je welke cijfers hoger zijn dan op al je eerdere dagen. Vanaf je tweede skidag.
+- **Snelste punt**: staat op de kaart met snelheid en tijd. Tik op een run voor het snelste punt van die run.
+- **Deel plek**: knop op de kaart tijdens een opname. Opent het deelmenu met een kaartlink naar je plek; jij kiest zelf naar wie.
 - **Slope**: hoogteverschil over stukken van ongeveer 120 meter piste. De kleur per run is een schatting uit die helling, niet de officiële kleur van de piste.
 - **Ski distance en ski vertical**: alleen tijdens runs. Liften en een gondel naar beneden tellen niet mee.
 - **Duration**: de hele opname zonder pauzes. De balk eronder laat zien hoeveel daarvan op de piste en in de lift was.

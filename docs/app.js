@@ -19,13 +19,29 @@
   const S = { tab: 'vandaag', state: 'idle', id: null, lines: [], res: null, dagen: [], detail: null, error: null, kaartbron: null, run: null, maat: store.get('maat') || 'vertical' };
 
   /* ---------- tegels ---------- */
-  function tegels(s, runs) {
+  // De waarden waarvoor een record bestaat: naam, waarde uit de dagcijfers, weergave.
+  const RECORDS = {
+    maxSpeed: ['Max speed', x => nf(x, 1) + ' km/h'], skiDist: ['Ski distance', x => km(x) + ' km'], vertical: ['Ski vertical', x => nf(x) + ' m'],
+    runs: ['Runs', x => nf(x)], slope: ['Slope', x => nf(x) + '°'], maxAlt: ['Max altitude', x => nf(x) + ' m'],
+  };
+  // Welke cijfers van deze dag zijn hoger dan op alle andere dagen? Geeft [sleutel, waarde, vorige dag].
+  function records(d) {
+    const rest = S.dagen.filter(x => x.id !== d.id && x.stats.runs);
+    if (!rest.length || !d.stats.runs || d.voorbeeld) return [];
+    return Object.keys(RECORDS).map(k => [k, d.stats[k], rest.reduce((a, b) => b.stats[k] > a.stats[k] ? b : a)])
+      .filter(([k, w, v]) => w > v.stats[k] && RECORDS[k][1](w) !== RECORDS[k][1](v.stats[k]));
+  }
+  const snelste = runs => runs.reduce((a, r, i) => a < 0 || r.max > runs[a].max ? i : a, -1);
+
+  function tegels(s, runs, rec, klikbaar) {
+    const top = snelste(runs), om = top >= 0 && runs[top].tTop;
     const rest = Math.max(0, s.duration - s.skiTime - s.liftTime), w = x => Math.max(0.5, x / (s.duration || 1) * 100);
     const hoek = Math.min(50, s.slope), ry = 42 - Math.tan(hoek * Math.PI / 180) * 70;
-    const t = (naam, waarde, eenheid, bij, extra) => `<div class="tegel ${extra || ''}"><span class="naam">${naam}</span><span class="waarde">${waarde}${eenheid ? `<small>${eenheid}</small>` : ''}</span>${bij}</div>`;
+    const label = naam => rec && rec.some(([k]) => RECORDS[k][0] === naam) ? ' <i class="record">record</i>' : '';
+    const t = (naam, waarde, eenheid, bij, extra) => `<div class="tegel ${extra || ''}"${klikbaar && naam === 'Max speed' && om ? ` data-run="${top}" role="button" tabindex="0" aria-label="Snelste punt op de kaart tonen"` : ''}><span class="naam">${naam}${label(naam)}${klikbaar && naam === 'Max speed' && om ? PIJL : ''}</span><span class="waarde">${waarde}${eenheid ? `<small>${eenheid}</small>` : ''}</span>${bij}</div>`;
     const bij = (...p) => '<div class="bij">' + p.map(([n, v, k]) => `<span class="${k || ''}">${n} <b>${v}</b></span>`).join('') + '</div>';
     return '<div class="tegels">' +
-      t('Max speed', nf(s.maxSpeed, 1), 'km/h', bij(['gemiddeld', nf(s.avgSpeed, 1)]), 'top') +
+      t('Max speed', nf(s.maxSpeed, 1), 'km/h', bij(['gemiddeld', nf(s.avgSpeed, 1)], ...(om ? [['om', klok(om)]] : [])), 'top') +
       t('Ski distance', km(s.skiDist), 'km', bij(['lift', km(s.liftDist)], ['totaal', km(s.total)]), 'top') +
       t('Ski vertical', nf(s.vertical), 'm', bij(['omhoog', nf(s.climb)])) +
       t('Max altitude', nf(s.maxAlt), 'm', bij(['laagste', nf(s.minAlt)], ['verschil', s.maxAlt === null ? '–' : nf(s.maxAlt - s.minAlt), 'alleen-dag'])) +
@@ -180,13 +196,15 @@
       S.dagen = S.dagen.filter(d => d.id !== dag.id).concat(dag); await bewaarIndex();
     } catch (e) { melding('Opslaan mislukt. Je opname staat op pauze en is nog niet weg.'); vandaag(); return; }
     await klaar();
-    wissel('dagen'); openDag(dag.id);
+    wissel('dagen'); await openDag(dag.id);
+    const rec = records(dag);
+    if (rec.length) blad(`<h2>${rec.length === 1 ? 'Nieuw record' : rec.length + ' nieuwe records'}</h2><dl class="recs">${rec.map(([k, w, v]) => `<div><dt>${RECORDS[k][0]}<small>was ${RECORDS[k][1](v.stats[k])} op ${esc(titel(v))}</small></dt><dd>${RECORDS[k][1](w)}</dd></div>`).join('')}</dl><button class="knop vol" value="">Dag bekijken</button>`);
   }
   async function klaar() { await Gps.clear(); S.state = 'idle'; S.id = null; S.lines = []; S.res = null; S.gat = null; vandaag(); }
 
   function samenvatting(id, plaats, lines) {
     const r = Engine.analyse(lines);
-    return { id, plaats, versie: Engine.VERSIE, stats: r.stats, profiel: Engine.profile(r, 140), runs: r.runs.map(({ t0, t1, drop, dist, max, slope, avgSlope, grade, time }) => ({ t0, t1, drop, dist, max, slope, avgSlope, grade, time })) };
+    return { id, plaats, versie: Engine.VERSIE, stats: r.stats, profiel: Engine.profile(r, 140), runs: r.runs.map(({ t0, t1, tTop, drop, dist, max, slope, avgSlope, grade, time }) => ({ t0, t1, tTop, drop, dist, max, slope, avgSlope, grade, time })) };
   }
   // Na een update met andere rekenregels: bewaarde dagen opnieuw uitrekenen uit de ruwe metingen.
   async function bijwerken() {
@@ -276,7 +294,7 @@
     $('#dagen').hidden = true; el.hidden = false; el.scrollTop = 0;
     el.innerHTML = `<div class="lucht"><div class="kop"><button class="terug" data-doe="terug"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Dagen</button>
         ${d.voorbeeld ? '<br><span class="voorbeeld">Voorbeeld met verzonnen metingen</span>' : ''}<h1>${esc(titel(d))}</h1><p id="aflees">${hoofd(datum(d.stats.started))}, ${klok(d.stats.started)} tot ${klok(d.stats.ended)}</p></div><svg class="berg" id="dagberg" role="img" aria-label="Hoogteprofiel van de dag"></svg></div>
-      ${tegels(r.stats, runs)}
+      ${tegels(r.stats, runs, records(d), r.points > 0)}
       ${r.points ? '<button data-doe="naar-kaart" style="display:block;width:100%" aria-label="Route op de kaart openen"><div id="minikaart"></div></button>' : ''}
       <div class="blok"><h2>Runs</h2>${runs.length ? `<table class="runs"><thead><tr><th></th><th>Start</th><th>Hoogte</th><th>Afstand</th><th>Top</th><th>Helling</th></tr></thead><tbody>${runs.map((x, i) => `<tr data-run="${i}"><td><span class="schijf bg-${x.grade}" title="${x.grade}">${i + 1}</span></td><td>${klok(x.t0)}</td><td>${nf(x.drop)} m</td><td>${km(x.dist)} km</td><td>${nf(x.max)}</td><td>${nf(x.slope)}°</td></tr>`).join('')}</tbody></table>
         <p class="noot">Top in km/h. De kleur schat SKI MOTION uit de gemeten helling (blauw tot 14°, rood tot 22°, zwart steiler). Dat kan afwijken van het bord langs de piste. Tik op een run voor de kaart.</p>` : '<p class="noot">Geen runs gevonden. Een run telt vanaf 30 hoogtemeters omlaag.</p>'}</div>
@@ -315,7 +333,7 @@
     leeg: () => L.layerGroup(),
     pistes: () => tegel('tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', { maxNativeZoom: 16, minZoom: 10, opacity: 0.8, attribution: '© OpenSnowMap.org (CC-BY-SA)' }),
   };
-  let kaart = null, grond = null, pisteLaag = null, route = null, ik = null, laag = store.get('laag') || 'sat', metPistes = store.get('pistes') === '1';
+  let kaart = null, grond = null, pisteLaag = null, route = null, ik = null, toppunt = null, laag = store.get('laag') || 'sat', metPistes = store.get('pistes') === '1';
 
   function teken(map, r, run, houd) {
     const g = L.layerGroup(), P = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push([r.p.lat[i], r.p.lon[i]]); return o; };
@@ -331,12 +349,26 @@
       L.polyline(l, { color: '#fff', weight: 6.5, opacity: 0.95, interactive: false }).addTo(g);
       L.polyline(l, { color: KL[x.grade], weight: 3.5, interactive: false }).addTo(g);
     });
+    // snelste punt van de dag, of van de gekozen run
+    const s = flets && r.runs[run] ? run : snelste(r.runs);
+    if (map === kaart && s >= 0) {
+      const x = r.runs[s], op = toppunt = [r.p.lat[x.top], r.p.lon[x.top]];
+      L.circleMarker(op, { radius: 6, color: '#14191c', weight: 2.5, fillColor: '#ff7a1a', fillOpacity: 1, interactive: false }).addTo(g);
+      L.marker(op, { icon: L.divIcon({ className: 'toppunt', iconSize: [0, 0], html: `<div><b>${nf(x.max, 1)} km/h</b> om ${klok(x.tTop)}</div>` }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(g);
+    }
     g.addTo(map);
     if (!houd) {
       const pts = flets && r.runs[run] ? P(r.runs[run].i, r.runs[run].j) : P(0, r.points - 1);
       if (pts.length) map.fitBounds(L.latLngBounds(pts), map === kaart ? { paddingTopLeft: [24, 120], paddingBottomRight: [24, 110], maxZoom: 16 } : { padding: [18, 18], maxZoom: 16 });
     }
     return g;
+  }
+  // Label van het snelste punt binnen beeld houden als het punt dicht bij de rand ligt.
+  function schuifLabel() {
+    const el = document.querySelector('.toppunt > div'); if (!el || !toppunt) return;
+    const x = kaart.latLngToContainerPoint(toppunt).x, w = el.offsetWidth, W = kaart.getSize().x;
+    const links = x < 0 || x > W ? x - w / 2 : Math.max(8, Math.min(W - 8 - w, x - w / 2));
+    el.style.transform = `translateX(${(links - x).toFixed(0)}px)`;
   }
   function kaartGegevens() { return S.kaartbron ? S.kaartbron.r : S.state !== 'idle' && S.res ? S.res : null; }
   function zetLaag() {
@@ -347,9 +379,10 @@
   function tekenRoute(passend) {
     if (!kaart) return;
     const r = kaartGegevens();
+    $('#deelplek').hidden = S.state === 'idle' || !S.res || !S.res.now;
     if (route) { route.remove(); route = null; } if (ik) { ik.remove(); ik = null; }
     if (r && r.points) {
-      route = teken(kaart, r, S.run, !passend);
+      route = teken(kaart, r, S.run, !passend); schuifLabel();
       if (!S.kaartbron && S.state === 'rec') ik = L.marker([r.now.lat, r.now.lon], { icon: L.divIcon({ className: 'ikhier', iconSize: [20, 20] }), interactive: false }).addTo(kaart);
     }
     const voet = $('#kaartvoet'), bew = voet.querySelector('.runkeus'), sc = bew ? bew.scrollLeft : 0;
@@ -361,7 +394,7 @@
     if (!S.kaartbron && S.state === 'idle' && S.dagen[0]) { openVoorKaart(S.dagen[0]); }
     if (!kaart) {
       kaart = L.map('kaartvlak', { zoomControl: false, preferCanvas: true, zoomSnap: 0.5 }).setView([47.0, 10.6], 8);
-      kaart.attributionControl.setPrefix(false); zetLaag();
+      kaart.attributionControl.setPrefix(false); zetLaag(); kaart.on('moveend zoomend resize', schuifLabel);
     }
     kaart.invalidateSize(); tekenRoute(true);
   }
@@ -434,6 +467,12 @@
   // "Gereed" op het toetsenbord sluit alleen het toetsenbord, niet je skidag
   $('#blad').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); e.target.blur(); } });
   $('#pistes').onclick = () => { metPistes = !metPistes; store.set('pistes', metPistes ? '1' : '0'); zetLaag(); };
+  // Je plek delen: jij kiest daarna zelf naar wie, er gaat niets vanzelf weg.
+  $('#deelplek').onclick = () => {
+    const n = S.res && S.res.now; if (!n) return;
+    const oud = Date.now() - n.t > 60000;
+    Gps.shareText(`${oud ? 'Mijn laatste plek, gemeten om ' + klok(n.t) : 'Ik ben nu hier (' + klok(n.t) + ')'}${n.alt === null ? '' : ', op ' + nf(n.alt) + ' m hoogte'}: https://maps.google.com/?q=${n.lat.toFixed(5)},${n.lon.toFixed(5)}`).then(x => { if (x === 'gekopieerd') melding('Je locatie is gekopieerd. Plak hem in een bericht.'); });
+  };
   $('#centreer').onclick = () => { S.run = null; tekenRoute(true); };
   // zakstand: twee seconden vasthouden om terug te gaan
   let vast; const zak = $('#zak');
