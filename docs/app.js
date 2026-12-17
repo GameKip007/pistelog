@@ -23,15 +23,15 @@
     const rest = Math.max(0, s.duration - s.skiTime - s.liftTime), w = x => Math.max(0.5, x / (s.duration || 1) * 100);
     const hoek = Math.min(50, s.slope), ry = 42 - Math.tan(hoek * Math.PI / 180) * 70;
     const t = (naam, waarde, eenheid, bij, extra) => `<div class="tegel ${extra || ''}"><span class="naam">${naam}</span><span class="waarde">${waarde}${eenheid ? `<small>${eenheid}</small>` : ''}</span>${bij}</div>`;
-    const bij = (...p) => '<div class="bij">' + p.map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('') + '</div>';
+    const bij = (...p) => '<div class="bij">' + p.map(([n, v, k]) => `<span class="${k || ''}">${n} <b>${v}</b></span>`).join('') + '</div>';
     return '<div class="tegels">' +
       t('Max speed', nf(s.maxSpeed, 1), 'km/h', bij(['gemiddeld', nf(s.avgSpeed, 1)]), 'top') +
       t('Ski distance', km(s.skiDist), 'km', bij(['lift', km(s.liftDist)], ['totaal', km(s.total)]), 'top') +
       t('Ski vertical', nf(s.vertical), 'm', bij(['omhoog', nf(s.climb)])) +
-      t('Max altitude', nf(s.maxAlt), 'm', bij(['laagste', nf(s.minAlt)], ['verschil', s.maxAlt === null ? '–' : nf(s.maxAlt - s.minAlt)])) +
+      t('Max altitude', nf(s.maxAlt), 'm', bij(['laagste', nf(s.minAlt)], ['verschil', s.maxAlt === null ? '–' : nf(s.maxAlt - s.minAlt), 'alleen-dag'])) +
       t('Runs', s.runs, '', `<div class="bollen">${runs.map(r => `<i class="bol bg-${r.grade}"></i>`).join('')}</div>`) +
       t('Slope', nf(s.slope) + '°', '', bij(['gemiddeld', nf(s.avgSlope) + '°']) +
-        (s.runs ? `<svg class="hoek" viewBox="0 0 130 44" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M0 42H70V${Math.max(1, ry).toFixed(1)}Z" fill="currentColor"/></svg>` : '')) +
+        (s.runs ? `<svg class="hoek" viewBox="0 0 72 44" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M0 42H70V${Math.max(1, ry).toFixed(1)}Z" fill="currentColor"/></svg>` : '')) +
       `<div class="tegel breed"><span class="naam">Duration</span><span class="waarde">${hms(s.duration)}</span>
         <div class="balk"><i class="k1" style="width:${w(s.skiTime)}%"></i><i class="k2" style="width:${w(s.liftTime)}%"></i><i class="k3" style="width:${w(rest)}%"></i></div>
         <div class="uitleg"><span><i class="k1"></i>op de piste <b>${hm(s.skiTime)}</b></span><span><i class="k2"></i>in de lift <b>${hm(s.liftTime)}</b></span><span><i class="k3"></i>overig <b>${hm(rest)}</b></span></div></div>` +
@@ -85,9 +85,9 @@
       const laatste = S.dagen[0];
       kopStand = 'rust';
       kop.innerHTML = `<div class="kop"><h1>${hoofd(datum(Date.now()))}</h1>
+        ${laatste ? `<button class="vorige" data-dag="${esc(laatste.id)}">Vorige keer: <b>${esc(titel(laatste))}</b><br>${nf(laatste.stats.maxSpeed, 1)} km/h, ${km(laatste.stats.skiDist)} km, ${laatste.stats.runs}${mv(laatste.stats.runs)}</button>` : '<button class="vorige" data-doe="voorbeeld"><b>Bekijk een voorbeelddag</b></button>'}
         <button class="grootknop" data-doe="start">Start</button>
-        <p class="onder-start">${Gps.kind === 'native' ? 'Na het starten mag je telefoon op slot.' : 'Webversie: meet alleen zolang je scherm aan is.'}</p>
-        ${laatste ? `<button class="vorige" data-dag="${esc(laatste.id)}">Vorige keer: <b>${esc(titel(laatste))}</b><br>${nf(laatste.stats.maxSpeed, 1)} km/h, ${km(laatste.stats.skiDist)} km, ${laatste.stats.runs}${mv(laatste.stats.runs)}</button>` : '<button class="vorige" data-doe="voorbeeld"><b>Bekijk een voorbeelddag</b></button>'}</div>`;
+        <p class="onder-start">${Gps.kind === 'native' ? 'Na het starten mag je telefoon op slot.' : 'Webversie: meet alleen zolang je scherm aan is.'}</p></div>`;
       berg($('#live-berg'), laatste ? laatste.profiel : RUG, laatste ? laatste.runs : [], { boven: 30 });
       $('#live-tegels').innerHTML = ''; $('#knoppen').innerHTML = '';
       return;
@@ -104,8 +104,8 @@
     $('#gps').textContent = pauze ? '' : oud ? '' : 'GPS ± ' + nf(nu.acc) + ' m';
     $('#snel').textContent = pauze || oud ? '0' : nf(nu.speed);
     $('#hoog').textContent = nu && nu.alt !== null ? nf(nu.alt) + ' m' : '–';
-    const let_op = S.error === 'denied' ? 'Pistelog mag je locatie niet gebruiken. Zet dit aan bij Instellingen > Privacy en beveiliging > Locatievoorzieningen.'
-      : S.error === 'reduced' ? 'Exacte locatie staat uit. Zet die aan bij Instellingen > Pistelog > Locatie, anders klopt je snelheid niet.'
+    const let_op = S.error === 'denied' ? 'SKI MOTION mag je locatie niet gebruiken. Zet dit aan bij Instellingen > Privacy en beveiliging > Locatievoorzieningen.'
+      : S.error === 'reduced' ? 'Exacte locatie staat uit. Zet die aan bij Instellingen > SKI MOTION > Locatie, anders klopt je snelheid niet.'
       : S.error === 'nogps' ? 'Deze browser geeft geen locatie door.' : S.gat ? S.gat : '';
     $('#letop').innerHTML = let_op ? `<p class="let-op">${esc(let_op)}</p>` : '';
     berg($('#live-berg'), Engine.profile(r, 300), r.runs, { punt: 1, boven: 14 });
@@ -186,7 +186,20 @@
 
   function samenvatting(id, plaats, lines) {
     const r = Engine.analyse(lines);
-    return { id, plaats, stats: r.stats, profiel: Engine.profile(r, 140), runs: r.runs.map(({ t0, t1, drop, dist, max, slope, avgSlope, grade, time }) => ({ t0, t1, drop, dist, max, slope, avgSlope, grade, time })) };
+    return { id, plaats, versie: Engine.VERSIE, stats: r.stats, profiel: Engine.profile(r, 140), runs: r.runs.map(({ t0, t1, drop, dist, max, slope, avgSlope, grade, time }) => ({ t0, t1, drop, dist, max, slope, avgSlope, grade, time })) };
+  }
+  // Na een update met andere rekenregels: bewaarde dagen opnieuw uitrekenen uit de ruwe metingen.
+  async function bijwerken() {
+    let gedaan = false;
+    for (let i = 0; i < S.dagen.length; i++) {
+      const d = S.dagen[i]; if (d.versie === Engine.VERSIE) continue;
+      try {
+        const lines = ((await Gps.get('dag-' + d.id)) || '').split('\n').filter(Boolean);
+        if (lines.length < 10) continue; // geen metingen gevonden: oude cijfers laten staan
+        S.dagen[i] = samenvatting(d.id, d.plaats, lines); gedaan = true;
+      } catch (e) { console.error(e); }
+    }
+    if (gedaan) await bewaarIndex();
   }
   async function bewaarIndex() { S.dagen.sort((a, b) => b.stats.started - a.stats.started); await Gps.put('dagen', JSON.stringify(S.dagen)); }
   async function plaatsnaam(r) {
@@ -266,7 +279,7 @@
       ${tegels(r.stats, runs)}
       ${r.points ? '<button data-doe="naar-kaart" style="display:block;width:100%" aria-label="Route op de kaart openen"><div id="minikaart"></div></button>' : ''}
       <div class="blok"><h2>Runs</h2>${runs.length ? `<table class="runs"><thead><tr><th></th><th>Start</th><th>Hoogte</th><th>Afstand</th><th>Top</th><th>Helling</th></tr></thead><tbody>${runs.map((x, i) => `<tr data-run="${i}"><td><span class="schijf bg-${x.grade}" title="${x.grade}">${i + 1}</span></td><td>${klok(x.t0)}</td><td>${nf(x.drop)} m</td><td>${km(x.dist)} km</td><td>${nf(x.max)}</td><td>${nf(x.slope)}°</td></tr>`).join('')}</tbody></table>
-        <p class="noot">Top in km/h. De kleur schat Pistelog uit de gemeten helling (blauw tot 14°, rood tot 22°, zwart steiler). Dat kan afwijken van het bord langs de piste. Tik op een run voor de kaart.</p>` : '<p class="noot">Geen runs gevonden. Een run telt vanaf 30 hoogtemeters omlaag.</p>'}</div>
+        <p class="noot">Top in km/h. De kleur schat SKI MOTION uit de gemeten helling (blauw tot 14°, rood tot 22°, zwart steiler). Dat kan afwijken van het bord langs de piste. Tik op een run voor de kaart.</p>` : '<p class="noot">Geen runs gevonden. Een run telt vanaf 30 hoogtemeters omlaag.</p>'}</div>
       ${d.voorbeeld ? '' : `<div class="blok" style="padding-top:0"><div class="rijtje"><button class="knop" data-doe="hernoem">Skigebied wijzigen</button><button class="knop" data-doe="gpx">GPX-route delen</button><button class="knop weg" data-doe="wis">Dag verwijderen</button></div></div>`}`;
     const prof = r.points ? Engine.profile(r, 420) : d.profiel, svg = $('#dagberg'), as = berg(svg, prof, runs, { assen: 1 });
     if (as) aflezen(svg, as, prof, r, d);
@@ -387,11 +400,11 @@
       if (k.keus !== 'ja') return;
       S.dagen = S.dagen.filter(x => x.id !== d.id); await bewaarIndex(); await Gps.del('dag-' + d.id); DOE.terug(); melding('Dag verwijderd.');
     },
-    gpx: () => { const { d, r } = S.detail; Gps.share(('Pistelog ' + dagVan(d.stats.started) + ' ' + (d.plaats || '')).trim().replace(/[^\p{L}\d ._-]/gu, '') + '.gpx', Engine.gpx(r, titel(d))); },
+    gpx: () => { const { d, r } = S.detail; Gps.share(('SKI MOTION ' + dagVan(d.stats.started) + ' ' + (d.plaats || '')).trim().replace(/[^\p{L}\d ._-]/gu, '') + '.gpx', Engine.gpx(r, titel(d))); },
     async export() {
       const uit = { app: 'pistelog', v: 1, dagen: [] };
       for (const d of S.dagen) uit.dagen.push({ id: d.id, plaats: d.plaats, lines: (await Gps.get('dag-' + d.id)) || '' });
-      Gps.share('Pistelog back-up ' + dagVan(Date.now()) + '.json', JSON.stringify(uit));
+      Gps.share('SKI MOTION back-up ' + dagVan(Date.now()) + '.json', JSON.stringify(uit));
     },
     import() {
       const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
@@ -401,7 +414,7 @@
           let n = 0;
           for (const d of j.dagen) { if (S.dagen.some(x => x.id === d.id)) continue; const l = String(d.lines).split('\n').filter(Boolean), s = samenvatting(String(d.id).replace(/[^\w-]/g, ''), String(d.plaats || ''), l); if (!s.stats.started) continue; await Gps.put('dag-' + s.id, l.join('\n')); S.dagen.push(s); n++; }
           await bewaarIndex(); dagen(); melding(n + (n === 1 ? ' dag' : ' dagen') + ' teruggezet.');
-        } catch (e) { melding('Dit is geen back-up van Pistelog.'); }
+        } catch (e) { melding('Dit is geen back-up van SKI MOTION.'); }
       };
       i.click();
     },
@@ -434,6 +447,7 @@
 
   (async () => {
     try { const s = await Gps.get('dagen'); S.dagen = s ? JSON.parse(s) : []; } catch (e) { console.error(e); S.dagen = []; melding('Je dagen konden niet worden geladen.'); }
+    await bijwerken();
     const r = await Gps.init();
     if (r.state !== 'idle') { S.state = r.state; S.id = r.id; S.lines = r.lines; S.res = Engine.analyse(S.lines, { now: Date.now() }); }
     wissel('vandaag');

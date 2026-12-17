@@ -15,6 +15,7 @@
     swing: 20,         // m, zoveel moet de hoogte omkeren voordat een lift of run "klaar" is
     minDrop: 30,       // m, kleinere afdalingen tellen niet als run
     minRunSpeed: 3.5,  // m/s, wie nooit harder gaat dan dit, loopt
+    minGrade: 0.03,    // 3% gemiddeld verval; vlakker is het een trein of bus
     smooth: 7000,      // ms, middeling van de hoogte (naar beide kanten)
     slopePath: 120,    // m, stuk piste waarover de helling wordt gemeten
     gap: 180000,       // ms, na zo'n lang gat in de GPS begint een nieuw stuk
@@ -159,6 +160,8 @@
       legs.forEach((L, k) => {
         if (L.up) { lifts.push(L); for (let q = L.i; q <= L.j; q++) kind[q] = 2; return; }
         // vlak aan- en uitglijden hoort wel bij de run, tot je stilstaat
+        // gemiddeld verval over de daling zelf, dus voor het uitglijden erbij komt
+        const verval = L.drop / Math.max(1, d[L.j] - d[L.i]);
         const from = k ? legs[k - 1].j : a, to = k + 1 < legs.length ? legs[k + 1].i : b;
         while (L.i > from && v[L.i - 1] > 1.5 && p.t[L.i] - p.t[L.i - 1] < 20000) L.i--;
         while (L.j < to && v[L.j + 1] > 1.5 && p.t[L.j + 1] - p.t[L.j] < 20000) L.j++;
@@ -173,7 +176,7 @@
             st = -1;
           }
         }
-        if (L.drop < CFG.minDrop) return;
+        if (L.drop < CFG.minDrop || verval < CFG.minGrade) return;
         const len = d[L.j] - d[L.i], moving = [];
         let max = 0;
         for (let q = L.i; q <= L.j; q++) { if (v[q] > max) max = v[q]; if (v[q] > 1) moving.push(v[q]); }
@@ -283,7 +286,7 @@
   function gpx(res, name) {
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const p = res.p;
-    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Pistelog" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' + esc(name) + '</name>' +
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SKI MOTION" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' + esc(name) + '</name>' +
       p.segs.map(([a, b]) => {
         let s = '<trkseg>';
         for (let i = a; i <= b; i++) s += '\n<trkpt lat="' + p.lat[i] + '" lon="' + p.lon[i] + '"><ele>' + res.z[i].toFixed(1) + '</ele><time>' + new Date(p.t[i]).toISOString() + '</time></trkpt>';
@@ -291,6 +294,9 @@
       }).join('') + '</trk></gpx>\n';
   }
 
-  const api = { CFG, analyse, profile, gpx, dist };
+  // Ophogen als de rekenregels veranderen: de app rekent bewaarde dagen dan opnieuw uit.
+  const VERSIE = 3;
+
+  const api = { VERSIE, CFG, analyse, profile, gpx, dist };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

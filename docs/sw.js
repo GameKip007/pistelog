@@ -1,5 +1,5 @@
 /* Webversie: de app en bekeken kaartdelen blijven werken zonder bereik. */
-const APP = 'app-1', TEGELS = 'tegels-1', MAX = 900;
+const APP = 'app-2', TEGELS = 'tegels-1', MAX = 900;
 const BESTANDEN = ['./', 'index.html', 'app.css', 'app.js', 'engine.js', 'demo.js', 'gps.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-semi-600.woff2'];
 const KAART = ['server.arcgisonline.com', 'a.tile.opentopomap.org', 'tiles.opensnowmap.org'];

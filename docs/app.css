@@ -34,15 +34,18 @@ nav [aria-current] svg { stroke-width: 2.6; }
 
 /* lucht met berg */
 .lucht { position: relative; background: var(--paal); color: var(--op-paal); padding-top: calc(var(--top) + 14px); display: flex; flex-direction: column; }
-.berg { display: block; width: 100%; height: 170px; margin-top: auto; touch-action: pan-y; }
+.berg { display: block; width: 100%; height: 92px; margin-top: auto; touch-action: pan-y; }
 .berg text { font: 500 13px Barlow, sans-serif; fill: var(--op-paal); }
 .lucht .kop { padding: 0 18px; }
 #live-lucht.rust { min-height: 100%; }
-#live-lucht.rust .berg { height: 42vh; }
+#live-lucht.rust .berg { height: 20vh; margin-top: 0; }
+#live-lucht.rust #live-kop, #live-lucht.rust .kop { flex: 1; display: flex; flex-direction: column; }
+#live-lucht.rust .grootknop { margin-top: auto; flex: none; height: 88px; }
+#live-lucht.rust .onder-start { margin-bottom: 26px; }
 .grootknop { display: block; width: 100%; height: 76px; border-radius: 14px; background: var(--op-paal); color: #fff; font: 600 28px "Barlow Semi", sans-serif; margin: 22px 0 12px; }
 .grootknop:active { opacity: .85; }
 .onder-start { font-size: 16px; }
-.vorige { display: block; text-align: start; margin-top: 18px; font-size: 16px; padding: 10px 0; }
+.vorige { display: block; text-align: start; margin-top: 8px; font-size: 16px; padding: 10px 0; }
 .vorige b { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 .status { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: 600; font-size: 17px; }
@@ -76,6 +79,30 @@ nav [aria-current] svg { stroke-width: 2.6; }
 .uitleg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14.5px; color: var(--zacht); }
 .uitleg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 .uitleg b { color: var(--inkt); font-weight: 600; }
+
+/* tijdens het opnemen: alle metingen op een scherm, zonder scrollen */
+#vandaag:not([hidden]) { display: flex; flex-direction: column; }
+#live-lucht { flex: none; }
+#live-lucht:not(.rust) { padding-top: calc(var(--top) + 8px); }
+#live-lucht:not(.rust) .berg { height: 62px; }
+#live-lucht:not(.rust) .snel { font-size: clamp(84px, 26vw, 116px); }
+#live-tegels { flex: 1 0 auto; display: flex; }
+#live-tegels .tegels { flex: 1; grid-template-rows: repeat(3, minmax(86px, 1fr)) auto; }
+#live-tegels .tegel { position: relative; padding: 8px 14px 9px; min-height: 0; justify-content: center; }
+#live-tegels .naam { font-size: 15px; line-height: 1.25; }
+#live-tegels .waarde { font-size: 41px; line-height: 1.02; }
+#live-tegels .waarde small { font-size: 18px; }
+#live-tegels .bij { margin-top: 0; padding-top: 2px; font-size: 14px; line-height: 1.25; gap: 0 10px; }
+#live-tegels .bollen { position: absolute; right: 12px; top: 10px; bottom: 10px; width: 92px; margin: 0; padding: 0; gap: 4px; align-content: center; }
+#live-tegels .bol { width: 11px; height: 11px; }
+#live-tegels .hoek { position: absolute; right: 12px; bottom: 12px; width: 66px; height: 46px; margin: 0; }
+#live-tegels .alleen-dag { display: none; }
+#live-tegels .breed { display: grid; grid-template-columns: auto 1fr; column-gap: 22px; padding-bottom: 12px; border-bottom: 0; }
+#live-tegels .breed .naam { grid-area: 1 / 1; align-self: end; }
+#live-tegels .breed .waarde { grid-area: 2 / 1; }
+#live-tegels .breed .uitleg { grid-area: 1 / 2 / 3 / 3; flex-direction: column; flex-wrap: nowrap; gap: 1px; justify-content: center; font-size: 14px; line-height: 1.3; }
+#live-tegels .breed .uitleg span { display: flex; align-items: center; } #live-tegels .breed .uitleg b { margin-left: auto; }
+#live-tegels .breed .balk { grid-area: 3 / 1 / 4 / 3; margin: 7px 0 0; height: 8px; }
 
 /* knoppen tijdens opnemen */
 #knoppen { position: fixed; inset: auto 0 var(--voet); z-index: 15; background: var(--vlak); }
@@ -118,7 +145,7 @@ svg text.sterk { font-weight: 600; fill: var(--inkt); font-size: 14px; }
 /* dagdetail */
 .terug { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -6px; font-weight: 600; font-size: 17px; }
 .terug svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-#detail .berg { height: 250px; margin-top: 12px; }
+#detail .berg { height: 180px; margin-top: 12px; }
 #detail .kop p { font-size: 16px; }
 .voorbeeld { display: inline-block; background: var(--op-paal); color: #fff; border-radius: 6px; padding: 2px 8px; font-size: 14px; margin-bottom: 6px; }
 #minikaart { height: 260px; background: light-dark(#e4e9eb, #1b2326); border-bottom: 1px solid var(--lijn); z-index: 0; }
