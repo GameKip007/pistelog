@@ -10,37 +10,29 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 0 }
-      - name: Oude en nieuwe versie bouwen
+      - name: Bouwen
         run: |
           set -euo pipefail
-          mkdir -p oud uit && git archive 6731720 ios docs | tar -x -C oud
-          bouw() { A=$2/Pistelog.app; mkdir -p $A; xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -fobjc-arc -fmodules -O2 -w $1/ios/main.m -framework UIKit -framework Foundation -framework WebKit -framework CoreLocation -o $A/Pistelog; cp -R $1/docs $A/www; cp $1/ios/icons/*.png $1/ios/Info.plist $A/; plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $A/Info.plist; }
-          bouw oud simoud; bouw . simnieuw
-          cat >> simoud/Pistelog.app/www/app.js <<'JS'
+          A=sim/Pistelog.app; mkdir -p $A uit
+          xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -fobjc-arc -fmodules -O2 -Wall -Wno-unused-parameter ios/main.m -framework UIKit -framework Foundation -framework WebKit -framework CoreLocation -o $A/Pistelog
+          cp -R docs $A/www; cp ios/icons/*.png ios/Info.plist $A/; plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $A/Info.plist
+          cat >> $A/www/app.js <<'JS'
           ;(function(){var k=function(t,q){setTimeout(function(){var e=document.querySelector(q);if(e)e.click();},t);};
-          k(5000,'[data-doe=start]');k(40000,'[data-doe=stop]');k(44000,'button[value=bewaar]');k(50000,'[data-tab=vandaag]');k(52000,'[data-doe=start]');k(55000,'button[value=nieuw]');})();
+          k(3000,'[data-doe=voorbeeld]');k(13000,'.tegel[data-run]');k(30000,'[data-tab=vandaag]');k(32000,'[data-doe=start]');k(45000,'[data-tab=kaart]');k(56000,'#deelplek');})();
           JS
-          cat >> simnieuw/Pistelog.app/www/app.js <<'JS'
-          ;(function(){setTimeout(function(){document.querySelector('[data-tab=dagen]').click();},22000);})();
-          JS
-          codesign --force --sign - simoud/Pistelog.app; codesign --force --sign - simnieuw/Pistelog.app
-      - name: Over elkaar heen installeren
+          codesign --force --sign - $A
+      - name: Testen
         run: |
           set -uo pipefail
           ID=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-7] ' | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
-          xcrun simctl install $ID simoud/Pistelog.app
-          xcrun simctl privacy $ID grant location nl.pistelog.app
-          xcrun simctl location $ID start --speed=15 --interval=1 46.9836,10.3186 46.9900,10.3150 46.9960,10.3100 47.0010,10.3040 47.0060,10.2980 47.0120,10.2920 47.0300,10.2800 47.0600,10.2500
-          xcrun simctl launch $ID nl.pistelog.app; sleep 85
-          D=$(xcrun simctl get_app_container $ID nl.pistelog.app data); echo "VOOR:"; ls "$D/Documents"; wc -l < "$D/Library/Application Support/opname.csv"
-          xcrun simctl install $ID simnieuw/Pistelog.app
-          D=$(xcrun simctl get_app_container $ID nl.pistelog.app data); echo "NA INSTALLEREN:"; ls "$D/Documents"; wc -l < "$D/Library/Application Support/opname.csv"
-          sleep 3; xcrun simctl io $ID screenshot uit/1-beginscherm.png
-          xcrun simctl launch $ID nl.pistelog.app; sleep 14; xcrun simctl io $ID screenshot uit/2-live.png; wc -l < "$D/Library/Application Support/opname.csv"
-          sleep 14; xcrun simctl io $ID screenshot uit/3-dagen.png
-          xcrun simctl listapps $ID | grep -A14 'nl.pistelog.app"' | grep -E 'DisplayName|Version'
+          xcrun simctl install $ID sim/Pistelog.app; xcrun simctl privacy $ID grant location nl.pistelog.app
+          xcrun simctl location $ID start --speed=15 --interval=1 46.9836,10.3186 46.9900,10.3150 46.9960,10.3100 47.0010,10.3040 47.0060,10.2980 47.0120,10.2920
+          xcrun simctl launch $ID nl.pistelog.app
+          sleep 10; xcrun simctl io $ID screenshot uit/1-dag.png
+          sleep 17; xcrun simctl io $ID screenshot uit/2-snelste.png
+          sleep 25; xcrun simctl io $ID screenshot uit/3-kaart.png
+          sleep 14; xcrun simctl io $ID screenshot uit/4-delen.png
           find ~/Library/Logs/DiagnosticReports -name 'Pistelog*' | head
       - name: Beelden in deze testtak zetten
         run: |

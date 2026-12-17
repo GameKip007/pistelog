@@ -110,3 +110,8 @@ test('de skibus door het dal is geen run', () => assert.equal(rit({ km: 10, van:
 test('hard skien mag: 130 km/u op een steile piste telt volledig', () => { const s = rit({ km: 6, van: 2800, naar: 1400, kmu: 115, wissel: 0.15 }); assert.equal(s.runs, 1); assert.ok(s.maxSpeed > 128 && s.maxSpeed < 135, 'top ' + s.maxSpeed); });
 test('een oefenweide van 6% telt wel', () => assert.equal(rit({ km: 0.7, van: 1442, naar: 1400, kmu: 15, wissel: 0.15 }).runs, 1));
 test('een vlak bospad van 4% telt wel', () => assert.equal(rit({ km: 2, van: 1480, naar: 1400, kmu: 22, wissel: 0.15 }).runs, 1));
+
+test('snelste punt ligt in de run en hoort bij de topsnelheid', () => {
+  const { r } = go(D.DAG, { seed: 4 });
+  for (const x of r.runs) { assert.ok(x.top >= x.i && x.top <= x.j); assert.equal(r.v[x.top] * 3.6, x.max); assert.equal(r.p.t[x.top], x.tTop); }
+});
