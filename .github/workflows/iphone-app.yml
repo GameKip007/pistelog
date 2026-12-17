@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# alleen de nieuwste versie bouwen, anders kan een oude bouw over een nieuwe heen gezet worden
+concurrency:
+  group: iphone-app
+  cancel-in-progress: true
+
 jobs:
   bouw:
     runs-on: macos-26
