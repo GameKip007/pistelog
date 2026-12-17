@@ -1,10 +1,10 @@
 #!/bin/bash
-# Bouwt Pistelog.ipa. Werkt op een Mac met Xcode, of vanzelf via GitHub Actions.
+# Bouwt SKI-MOTION.ipa. Werkt op een Mac met Xcode, of vanzelf via GitHub Actions.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APP=build/Payload/Pistelog.app
-rm -rf build Pistelog.ipa
+rm -rf build SKI-MOTION.ipa
 mkdir -p "$APP"
 
 xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=17.0 -fobjc-arc -fmodules -O2 \
@@ -25,5 +25,5 @@ printf 'APPL????' > "$APP/PkgInfo"
 # tijdelijke handtekening; Sideloadly zet er jouw eigen Apple-account overheen
 codesign --force --sign - --timestamp=none "$APP"
 
-(cd build && zip -qry ../Pistelog.ipa Payload)
-ls -lh Pistelog.ipa
+(cd build && zip -qry ../SKI-MOTION.ipa Payload)
+ls -lh SKI-MOTION.ipa

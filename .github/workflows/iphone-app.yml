@@ -21,4 +21,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete laatste --yes --cleanup-tag || true
-          gh release create laatste Pistelog.ipa --title "Pistelog (laatste versie)" --notes "Download Pistelog.ipa en zet hem met Sideloadly op je iPhone."
+          gh release create laatste SKI-MOTION.ipa --title "SKI MOTION (laatste versie)" --notes "Download SKI-MOTION.ipa en zet hem met Sideloadly op je iPhone."

@@ -1,4 +1,6 @@
-# Pistelog
+# SKI MOTION
+
+*Heette eerst Pistelog. De repository en de interne naam van de app heten nog `pistelog`, zodat je bewaarde dagen blijven werken.*
 
 Je eigen ski-tracker: max speed, slope, runs, ski distance, ski vertical, max altitude en duration, met je route op een satellietkaart. Gratis, zonder account en zonder reclame. Je metingen staan alleen op je telefoon.
 
@@ -21,7 +23,7 @@ Je eigen ski-tracker: max speed, slope, runs, ski distance, ski vertical, max al
 ```
 git init -b main
 git add .
-git commit -m "Pistelog"
+git commit -m "SKI MOTION"
 git remote add origin https://github.com/GameKip007/pistelog.git
 git push -u origin main
 ```
@@ -46,16 +48,16 @@ Eenmalig op je Windows-laptop:
 
 Daarna:
 
-1. Download `Pistelog.ipa` in je repository onder **Releases**.
+1. Download `SKI-MOTION.ipa` in je repository onder **Releases**.
 2. Sluit je iPhone aan met een kabel en kies op de iPhone **Vertrouw**.
-3. Sleep `Pistelog.ipa` in Sideloadly, vul je Apple-account in en klik op **Start**. Sideloadly zegt dat je wachtwoord alleen naar Apple gaat. Wil je geen risico, maak dan een apart gratis Apple-account hiervoor.
+3. Sleep `SKI-MOTION.ipa` in Sideloadly, vul je Apple-account in en klik op **Start**. Sideloadly zegt dat je wachtwoord alleen naar Apple gaat. Wil je geen risico, maak dan een apart gratis Apple-account hiervoor.
 4. Op je iPhone: **Instellingen > Algemeen > VPN en apparaatbeheer**, tik op je account en kies **Vertrouw**.
 5. Op je iPhone: **Instellingen > Privacy en beveiliging > Ontwikkelaarsmodus** aanzetten. Je telefoon start opnieuw op.
-6. Open Pistelog, tik op **Start** en kies **Bij gebruik van app**. Laat **Exacte locatie** aan staan.
+6. Open SKI MOTION, tik op **Start** en kies **Bij gebruik van app**. Laat **Exacte locatie** aan staan.
 
 ### Na 7 dagen
 
-Apple laat een app met een gratis account 7 dagen werken. Installeer Pistelog dus vlak voor vertrek. Duurt je vakantie langer dan een week, neem dan je laptop en kabel mee en herhaal stap 3 hierboven met **hetzelfde Apple-account**. Verwijder de app niet eerst, want dan zijn je dagen weg. Maak voor de zekerheid eerst een back-up (tabblad Dagen, onderaan).
+Apple laat een app met een gratis account 7 dagen werken. Installeer SKI MOTION dus vlak voor vertrek. Duurt je vakantie langer dan een week, neem dan je laptop en kabel mee en herhaal stap 3 hierboven met **hetzelfde Apple-account**. Verwijder de app niet eerst, want dan zijn je dagen weg. Maak voor de zekerheid eerst een back-up (tabblad Dagen, onderaan).
 
 ## Voor je vertrekt
 
@@ -64,7 +66,7 @@ Apple laat een app met een gratis account 7 dagen werken. Installeer Pistelog du
 - Laat de eerste skidag je oude app meelopen en vergelijk de cijfers.
 - GPS kost stroom en kou ook. Neem een powerbank mee.
 
-## Hoe meet Pistelog?
+## Hoe meet SKI MOTION?
 
 - **Runs**: een afdaling van minstens 30 hoogtemeters. Stijg je daarna 20 meter of meer, dan is de run klaar. Twee pistes achter elkaar zonder lift ertussen zijn samen een run. Een trein- of busrit door het dal telt niet mee, want de afdaling moet gemiddeld minstens 3% zijn. Er zit geen maximum op je snelheid.
 - **Max speed**: de snelheid van de GPS-chip, alleen tijdens runs. Een losse uitschieter telt niet mee.

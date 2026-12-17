@@ -1,4 +1,4 @@
-// Pistelog voor iPhone.
+// SKI MOTION voor iPhone (de interne naam is nog pistelog).
 //
 // De schermen zijn de webpagina's uit docs/ (ingepakt als "www"). Dit bestand doet wat een
 // webpagina niet kan: GPS blijven meten terwijl de telefoon op slot in je zak zit, dagen als
@@ -200,7 +200,7 @@ static NSNumber *TaskKey(id<WKURLSchemeTask> task) { return @((uintptr_t)(__brid
         c.URLCache = [[NSURLCache alloc] initWithMemoryCapacity:16 << 20 diskCapacity:400 << 20 directoryURL:nil];
         c.requestCachePolicy = NSURLRequestReturnCacheDataElseLoad; // eerder bekeken stukken kaart werken zonder bereik
         c.timeoutIntervalForRequest = 20;
-        c.HTTPAdditionalHeaders = @{ @"User-Agent": @"Pistelog/1.0 (persoonlijke ski-app; iOS)" };
+        c.HTTPAdditionalHeaders = @{ @"User-Agent": @"SkiMotion/1.1 (persoonlijke ski-app; iOS)" };
         _net = [NSURLSession sessionWithConfiguration:c];
     }
     return self;

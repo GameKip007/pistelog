@@ -286,7 +286,7 @@
   function gpx(res, name) {
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const p = res.p;
-    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Pistelog" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' + esc(name) + '</name>' +
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SKI MOTION" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' + esc(name) + '</name>' +
       p.segs.map(([a, b]) => {
         let s = '<trkseg>';
         for (let i = a; i <= b; i++) s += '\n<trkpt lat="' + p.lat[i] + '" lon="' + p.lon[i] + '"><ele>' + res.z[i].toFixed(1) + '</ele><time>' + new Date(p.t[i]).toISOString() + '</time></trkpt>';

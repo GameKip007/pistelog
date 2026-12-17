@@ -104,8 +104,8 @@
     $('#gps').textContent = pauze ? '' : oud ? '' : 'GPS ± ' + nf(nu.acc) + ' m';
     $('#snel').textContent = pauze || oud ? '0' : nf(nu.speed);
     $('#hoog').textContent = nu && nu.alt !== null ? nf(nu.alt) + ' m' : '–';
-    const let_op = S.error === 'denied' ? 'Pistelog mag je locatie niet gebruiken. Zet dit aan bij Instellingen > Privacy en beveiliging > Locatievoorzieningen.'
-      : S.error === 'reduced' ? 'Exacte locatie staat uit. Zet die aan bij Instellingen > Pistelog > Locatie, anders klopt je snelheid niet.'
+    const let_op = S.error === 'denied' ? 'SKI MOTION mag je locatie niet gebruiken. Zet dit aan bij Instellingen > Privacy en beveiliging > Locatievoorzieningen.'
+      : S.error === 'reduced' ? 'Exacte locatie staat uit. Zet die aan bij Instellingen > SKI MOTION > Locatie, anders klopt je snelheid niet.'
       : S.error === 'nogps' ? 'Deze browser geeft geen locatie door.' : S.gat ? S.gat : '';
     $('#letop').innerHTML = let_op ? `<p class="let-op">${esc(let_op)}</p>` : '';
     berg($('#live-berg'), Engine.profile(r, 300), r.runs, { punt: 1, boven: 14 });
@@ -279,7 +279,7 @@
       ${tegels(r.stats, runs)}
       ${r.points ? '<button data-doe="naar-kaart" style="display:block;width:100%" aria-label="Route op de kaart openen"><div id="minikaart"></div></button>' : ''}
       <div class="blok"><h2>Runs</h2>${runs.length ? `<table class="runs"><thead><tr><th></th><th>Start</th><th>Hoogte</th><th>Afstand</th><th>Top</th><th>Helling</th></tr></thead><tbody>${runs.map((x, i) => `<tr data-run="${i}"><td><span class="schijf bg-${x.grade}" title="${x.grade}">${i + 1}</span></td><td>${klok(x.t0)}</td><td>${nf(x.drop)} m</td><td>${km(x.dist)} km</td><td>${nf(x.max)}</td><td>${nf(x.slope)}°</td></tr>`).join('')}</tbody></table>
-        <p class="noot">Top in km/h. De kleur schat Pistelog uit de gemeten helling (blauw tot 14°, rood tot 22°, zwart steiler). Dat kan afwijken van het bord langs de piste. Tik op een run voor de kaart.</p>` : '<p class="noot">Geen runs gevonden. Een run telt vanaf 30 hoogtemeters omlaag.</p>'}</div>
+        <p class="noot">Top in km/h. De kleur schat SKI MOTION uit de gemeten helling (blauw tot 14°, rood tot 22°, zwart steiler). Dat kan afwijken van het bord langs de piste. Tik op een run voor de kaart.</p>` : '<p class="noot">Geen runs gevonden. Een run telt vanaf 30 hoogtemeters omlaag.</p>'}</div>
       ${d.voorbeeld ? '' : `<div class="blok" style="padding-top:0"><div class="rijtje"><button class="knop" data-doe="hernoem">Skigebied wijzigen</button><button class="knop" data-doe="gpx">GPX-route delen</button><button class="knop weg" data-doe="wis">Dag verwijderen</button></div></div>`}`;
     const prof = r.points ? Engine.profile(r, 420) : d.profiel, svg = $('#dagberg'), as = berg(svg, prof, runs, { assen: 1 });
     if (as) aflezen(svg, as, prof, r, d);
@@ -400,11 +400,11 @@
       if (k.keus !== 'ja') return;
       S.dagen = S.dagen.filter(x => x.id !== d.id); await bewaarIndex(); await Gps.del('dag-' + d.id); DOE.terug(); melding('Dag verwijderd.');
     },
-    gpx: () => { const { d, r } = S.detail; Gps.share(('Pistelog ' + dagVan(d.stats.started) + ' ' + (d.plaats || '')).trim().replace(/[^\p{L}\d ._-]/gu, '') + '.gpx', Engine.gpx(r, titel(d))); },
+    gpx: () => { const { d, r } = S.detail; Gps.share(('SKI MOTION ' + dagVan(d.stats.started) + ' ' + (d.plaats || '')).trim().replace(/[^\p{L}\d ._-]/gu, '') + '.gpx', Engine.gpx(r, titel(d))); },
     async export() {
       const uit = { app: 'pistelog', v: 1, dagen: [] };
       for (const d of S.dagen) uit.dagen.push({ id: d.id, plaats: d.plaats, lines: (await Gps.get('dag-' + d.id)) || '' });
-      Gps.share('Pistelog back-up ' + dagVan(Date.now()) + '.json', JSON.stringify(uit));
+      Gps.share('SKI MOTION back-up ' + dagVan(Date.now()) + '.json', JSON.stringify(uit));
     },
     import() {
       const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
@@ -414,7 +414,7 @@
           let n = 0;
           for (const d of j.dagen) { if (S.dagen.some(x => x.id === d.id)) continue; const l = String(d.lines).split('\n').filter(Boolean), s = samenvatting(String(d.id).replace(/[^\w-]/g, ''), String(d.plaats || ''), l); if (!s.stats.started) continue; await Gps.put('dag-' + s.id, l.join('\n')); S.dagen.push(s); n++; }
           await bewaarIndex(); dagen(); melding(n + (n === 1 ? ' dag' : ' dagen') + ' teruggezet.');
-        } catch (e) { melding('Dit is geen back-up van Pistelog.'); }
+        } catch (e) { melding('Dit is geen back-up van SKI MOTION.'); }
       };
       i.click();
     },

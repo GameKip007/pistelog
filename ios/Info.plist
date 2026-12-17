@@ -3,13 +3,14 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>nl</string>
-	<key>CFBundleDisplayName</key><string>Pistelog</string>
-	<key>CFBundleName</key><string>Pistelog</string>
+	<key>CFBundleDisplayName</key><string>SKI MOTION</string>
+	<key>CFBundleName</key><string>SKI MOTION</string>
 	<key>CFBundleExecutable</key><string>Pistelog</string>
+	<!-- niet wijzigen: hieraan herkent de iPhone de app, en daarmee je bewaarde dagen -->
 	<key>CFBundleIdentifier</key><string>nl.pistelog.app</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.0</string>
+	<key>CFBundleShortVersionString</key><string>1.1</string>
 	<key>CFBundleVersion</key><string>1</string>
 	<key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
 	<key>LSRequiresIPhoneOS</key><true/>
@@ -40,7 +41,7 @@
 		</dict>
 	</dict>
 	<key>UIBackgroundModes</key><array><string>location</string></array>
-	<key>NSLocationWhenInUseUsageDescription</key><string>Pistelog meet je snelheid, hoogte en route zolang jij een opname hebt aanstaan.</string>
+	<key>NSLocationWhenInUseUsageDescription</key><string>SKI MOTION meet je snelheid, hoogte en route zolang jij een opname hebt aanstaan.</string>
 	<key>UIFileSharingEnabled</key><true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key><true/>
 	<key>PLHome</key><string>https://github.com</string>
