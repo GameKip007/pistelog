@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   bouw:
-    runs-on: macos-26
+    # Intel-Mac: daar is de wachtrij korter; de app zelf wordt gewoon voor iPhone (arm64) gebouwd
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
