@@ -5,7 +5,7 @@ const BESTANDEN = ['./', 'index.html', 'app.css', 'app.js', 'engine.js', 'demo.j
 const KAART = ['server.arcgisonline.com', 'a.tile.opentopomap.org', 'tiles.opensnowmap.org'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(BESTANDEN)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== APP && n !== TEGELS).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => (n.startsWith('app-') || n.startsWith('tegels-')) && n !== APP && n !== TEGELS).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;

@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Powder Run</title>
+<meta name="claude:search" content="A side-scrolling downhill ski game for phones in the spirit of Alto's Adventure and SkiFree. Tap to jump, hold in the air to backflip, land parallel to the slope and outrun an avalanche across a day and night cycle. Coins buy upgrades and jacket colours, missions give rewards, and each run ends with a ski tracker style stats card.">
+<meta name="theme-color" content="#0e1d33">
+<style>
+:root{color-scheme:dark;--o:#ff7a1a;--ink:#0e1d33}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#0e1d33;color:#fff;font:600 16px/1.3 ui-rounded,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.safe{position:fixed;inset:0;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));pointer-events:none}
+.safe>*{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Powder Run">
+</head>
+<body>
+<canvas id="c" aria-label="Powder Run game"></canvas>
+
+<style>
+#hud{display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#hud .l{display:grid;gap:2px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+#score{font-size:34px;font-weight:800;line-height:1;letter-spacing:-.5px}
+#dist,#avl{font-size:14px;opacity:.92}
+#avl.near{color:#ffb4a8;opacity:1}
+#hud .r{display:flex;gap:8px;align-items:center;pointer-events:auto}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(10,20,40,.45);border-radius:20px;padding:6px 12px;font-size:17px}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6b0,#ffc83d 45%,#d98b00);box-shadow:0 0 0 1.5px #a86a00 inset}
+.ib{width:44px;height:44px;border-radius:50%;background:rgba(10,20,40,.45);display:grid;place-items:center}
+.ib svg{width:20px;height:20px;fill:#fff}
+#pups{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
+#pups div{background:rgba(10,20,40,.5);border-radius:14px;padding:4px 10px;font-size:14px}
+#combo{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+#combo b{display:block;font-size:30px;font-weight:800}
+#combo span{font-size:17px;opacity:.95}
+#combo.show{animation:pop .9s ease-out forwards}
+@keyframes pop{0%{transform:scale(.6);opacity:0}15%{transform:scale(1.08);opacity:1}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#toast{position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 10px);transform:translateX(-50%);background:var(--o);color:#14191c;border-radius:14px;padding:10px 16px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+#hint{position:fixed;left:50%;bottom:20%;transform:translateX(-50%);background:rgba(14,29,51,.7);border-radius:16px;padding:10px 18px;text-align:center;font-size:19px;font-weight:700;pointer-events:none;animation:breathe 1.6s ease-in-out infinite;white-space:nowrap}
+@keyframes breathe{50%{opacity:.55}}
+#warn{position:fixed;left:0;top:0;bottom:0;width:38%;background:linear-gradient(90deg,rgba(255,60,40,.38),transparent);pointer-events:none;opacity:0;transition:opacity .3s}
+</style>
+<div id="warn"></div>
+<div class="safe" id="hudwrap" hidden>
+  <div id="hud">
+    <div class="l"><div id="score">0</div><div id="dist">0 m</div><div id="avl">Avalanche 40 m</div></div>
+    <div class="r"><div class="pill"><i class="coin"></i><span id="coins">0</span></div>
+      <button class="ib" id="pausebtn" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5"/><rect x="12" y="3" width="4" height="14" rx="1.5"/></svg></button></div>
+  </div>
+</div>
+<div id="pups"></div>
+<div id="combo"></div>
+<div id="hint" hidden></div>
+<div id="toast" role="status"></div>
+
+<style>
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y}
+.panel.dim{background:rgba(8,16,32,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.box{width:100%;max-width:400px;display:grid;gap:12px}
+#menu{justify-content:flex-end;background:linear-gradient(rgba(8,16,32,0) 35%,rgba(8,16,32,.72))}
+#menu .box{gap:14px}
+#menu h1{margin-bottom:6px}
+h1{font-size:54px;line-height:.92;font-weight:900;letter-spacing:-1.5px;text-align:center;text-shadow:0 3px 18px rgba(0,0,0,.35)}
+h1 span{display:block;color:var(--o)}
+h2{font-size:28px;font-weight:800;text-align:center}
+.sub{text-align:center;opacity:.9;font-size:15px}
+.btn{min-height:56px;border-radius:16px;background:rgba(14,29,51,.62);font-size:19px;font-weight:700;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn.big{background:var(--o);color:#14191c;min-height:66px;font-size:24px;font-weight:800}
+.btn:active{transform:scale(.97)}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+.stats{display:flex;justify-content:center;gap:18px;font-size:15px;opacity:.95}
+.stats b{font-size:20px;display:block;text-align:center}
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px;min-height:62px}
+.item .t{flex:1;min-width:0}.item .t small{display:block;font-weight:500;opacity:.8;font-size:13.5px}
+.item .buy{min-width:92px;min-height:44px;border-radius:12px;background:var(--o);color:#14191c;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+.item .buy:disabled{background:rgba(255,255,255,.18);color:rgba(255,255,255,.7)}
+.dots{display:flex;gap:4px;margin-top:4px}.dots i{width:14px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}.dots i.on{background:var(--o)}
+.sw{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+.mis{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.mis .t{flex:1}.mis small{display:block;opacity:.8;font-weight:500;font-size:13.5px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--o)}
+.mis.done{background:rgba(255,122,26,.25)}
+.tabs{display:flex;background:rgba(255,255,255,.1);border-radius:12px;padding:3px}.tabs button{flex:1;min-height:40px;border-radius:9px;font-size:15px}.tabs [aria-pressed=true]{background:#fff;color:#14191c}
+/* run card, ski tracker style */
+.card{background:var(--o);color:#14191c;border-radius:20px;padding:16px;display:grid;gap:10px}
+.card .hd{display:flex;justify-content:space-between;align-items:baseline}
+.card .hd b{font-size:22px;font-weight:900}.card .hd span{font-size:14px;font-weight:700}
+.card .big{font-size:54px;font-weight:900;line-height:1;letter-spacing:-1.5px}
+.card .big small{font-size:18px;margin-left:4px;letter-spacing:0}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(20,25,28,.25);border-radius:12px;overflow:hidden}
+.cg div{background:#ff8a33;padding:8px 10px}.cg small{display:block;font-size:12.5px;font-weight:700;opacity:.8}.cg b{font-size:22px;font-weight:900}
+.nb{display:inline-block;background:#14191c;color:#fff;border-radius:6px;font-size:11px;padding:2px 6px;margin-left:6px;vertical-align:3px}
+.reward{text-align:center;font-size:15px}
+</style>
+
+<div class="panel" id="menu">
+  <div class="box">
+    <h1>POWDER<span>RUN</span></h1>
+    <div class="stats"><div><b id="mbest">0</b>best</div><div><b id="mcoins">0</b>coins</div><div><b id="mtop">0</b>km/h top</div></div>
+    <button class="btn big" id="play">Ski</button>
+    <div class="row"><button class="btn" id="openshop">Shop</button><button class="btn" id="openmis">Missions</button></div>
+    <div class="row"><button class="btn" id="sound" aria-pressed="true">Sound on</button><button class="btn" id="howbtn">How to play</button></div>
+  </div>
+</div>
+
+<div class="panel dim" id="shop" hidden>
+  <div class="box">
+    <h2>Shop</h2>
+    <div class="stats"><div class="pill"><i class="coin"></i><span id="scoins">0</span></div></div>
+    <div class="tabs" role="group"><button data-tab="up" aria-pressed="true">Upgrades</button><button data-tab="skin" aria-pressed="false">Jackets</button></div>
+    <div class="list" id="shoplist"></div>
+    <button class="btn" data-close>Back</button>
+  </div>
+</div>
+
+<div class="panel dim" id="mispanel" hidden>
+  <div class="box">
+    <h2>Missions</h2>
+    <p class="sub" id="mislevel"></p>
+    <div class="list" id="mislist"></div>
+    <button class="btn" data-close>Back</button>
+  </div>
+</div>
+
+<div class="panel dim" id="how" hidden>
+  <div class="box">
+    <h2>How to play</h2>
+    <div class="list">
+      <div class="item"><div class="t">Tap<small>Jump. Jump over rocks and crevasses.</small></div></div>
+      <div class="item"><div class="t">Hold in the air<small>Backflip. Let go in time to land with your skis parallel to the slope.</small></div></div>
+      <div class="item"><div class="t">Land clean<small>Perfect landings and flips give speed. Chain them for a combo multiplier.</small></div></div>
+      <div class="item"><div class="t">Outrun the avalanche<small>It gets faster the further you go. Slow down too much and it buries you.</small></div></div>
+      <div class="item"><div class="t">Pick-ups<small>Magnet pulls in coins, the helmet saves you from one crash, the tailwind gives a burst of speed.</small></div></div>
+    </div>
+    <button class="btn big" data-close>Got it</button>
+  </div>
+</div>
+
+<div class="panel dim" id="pause" hidden>
+  <div class="box">
+    <h2>Paused</h2>
+    <button class="btn big" id="resume">Resume</button>
+    <button class="btn" id="quit">Quit run</button>
+  </div>
+</div>
+
+<div class="panel dim" id="over" hidden>
+  <div class="box">
+    <div class="card" id="card"></div>
+    <div class="reward" id="reward"></div>
+    <div class="list" id="overmis"></div>
+    <button class="btn big" id="again">Ski again</button>
+    <div class="row"><button class="btn" id="tomenu">Menu</button><button class="btn" id="overshop">Shop</button></div>
+  </div>
+</div>
+
+<script>
+{
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const cv = $('#c'), cx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+addEventListener('resize', resize); resize();
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+
+/* ---------- save ---------- */
+const KEY = 'powderrun-v1';
+const DEF = { best: 0, coins: 0, up: { magnet: 0, wax: 0, luck: 0 }, helmets: 1, skins: ['blaze'], skin: 'blaze', missions: null, mLevel: 1, mDone: 0, runs: 0, topSpeed: 0, tut: 0, muted: false };
+const save = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* no storage */ } const d = JSON.parse(JSON.stringify(DEF)); return Object.assign(d, s, { up: Object.assign(d.up, s.up || {}) }); })();
+function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }
+
+/* ---------- sound ---------- */
+const Snd = {
+  ctx: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { this.ctx = new AC(); } catch (e) { return; }
+    const c = this.ctx; this.out = c.createGain(); this.out.gain.value = save.muted ? 0 : 0.8; this.out.connect(c.destination);
+    const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = b;
+    const s = c.createBufferSource(); s.buffer = b; s.loop = true; this.wf = c.createBiquadFilter(); this.wf.type = 'bandpass'; this.wf.frequency.value = 500; this.wf.Q.value = 0.6;
+    this.wg = c.createGain(); this.wg.gain.value = 0; s.connect(this.wf); this.wf.connect(this.wg); this.wg.connect(this.out); s.start();
+  },
+  mute(m) { save.muted = m; store(); if (this.out) this.out.gain.value = m ? 0 : 0.8; },
+  tone(f, d, type = 'sine', v = 0.25, slide = 0, at = 0) {
+    const c = this.ctx; if (!c) return; const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + 0.05);
+  },
+  hiss(d, f, v = 0.3, type = 'highpass') {
+    const c = this.ctx; if (!c) return; const t = c.currentTime, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; fl.type = type; fl.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(fl); fl.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + d + 0.05);
+  },
+  wind(speed, air) { if (!this.ctx) return; const t = this.ctx.currentTime; this.wg.gain.setTargetAtTime(clamp(speed / 30, 0, 1) * (air ? 0.12 : 0.2), t, 0.15); this.wf.frequency.setTargetAtTime(300 + speed * 25 + (air ? 500 : 0), t, 0.2); },
+  coin() { this.tone(1046, 0.08, 'triangle', 0.18); this.tone(1568, 0.14, 'triangle', 0.16, 0, 0.06); },
+  jump() { this.hiss(0.18, 1800, 0.15); },
+  land(p) { this.tone(120, 0.18, 'sine', 0.35, 0.5); this.hiss(0.12, 900, 0.12, 'lowpass'); if (p) this.tone(784, 0.12, 'triangle', 0.15, 1.5, 0.03); },
+  trick(n) { [523, 659, 784, 1046, 1318].slice(0, 2 + Math.min(3, n)).forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.16, 0, i * 0.06)); },
+  crash() { this.hiss(0.6, 400, 0.45, 'lowpass'); this.tone(90, 0.5, 'sawtooth', 0.2, 0.4); },
+  pick() { this.tone(660, 0.1, 'square', 0.12); this.tone(990, 0.18, 'square', 0.12, 0, 0.08); },
+  buy() { this.tone(880, 0.08, 'triangle', 0.2); this.tone(1320, 0.18, 'triangle', 0.2, 0, 0.07); },
+};
+
+/* ---------- world ---------- */
+const GRAV = 16, MU = 0.03, MINV = 5, JUMP = 7.6, FLIP = 7.8;
+const T = { x0: 0, ys: [], top: [], pit: [] };
+const gen = { x: 0, y: 0, g: -0.3, n: 0 };
+const rocks = [], coins = [], pups = [], gaps = [];
+function ground(x) { const f = (x - T.x0), i = Math.floor(f); if (i < 0) return T.ys[0]; if (i >= T.ys.length - 1) return T.ys[T.ys.length - 1]; return T.ys[i] + (T.ys[i + 1] - T.ys[i]) * (f - i); }
+function topAt(x) { const i = clamp(Math.round(x - T.x0), 0, T.top.length - 1); return T.top[i]; }
+function slopeAt(x) { return ground(x + 0.5) - ground(x - 0.5); }
+function isPit(x) { const i = Math.round(x - T.x0); return T.pit[i] === 1; }
+function put(y, pit, top) { T.ys.push(y); T.pit.push(pit ? 1 : 0); T.top.push(top === undefined ? y : top); gen.x++; }
+// ramp the gradient from its current value to g1 over len metres, with optional rollers
+function ramp(len, g1, roll, per) {
+  const g0 = gen.g;
+  for (let k = 0; k < len; k++) {
+    const g = lerp(g0, g1, ease((k + 1) / len)); gen.y += g; gen.g = g;
+    const r = roll ? roll * Math.sin(2 * Math.PI * k / per) * Math.sin(Math.PI * k / len) : 0;
+    put(gen.y + r);
+  }
+}
+function coinLine(x, n, dy, sp) { for (let i = 0; i < n; i++) coins.push({ x: x + i * sp, y: null, dy, t: 0 }); }
+function feature() {
+  const d = clamp(gen.x / 5000, 0, 1), r = Math.random(), first = gen.n++ === 0, after = gen.big; gen.big = false;
+  if (first) { ramp(90, -0.3); coinLine(30, 6, 1.1, 3.2); return; }
+  if (gen.n === 2 || (r < 0.3 && gen.n > 2)) { // kicker over a drop
+    ramp(14, -0.2); ramp(10, 0.5); const lip = gen.x, ly = gen.y, h = 5 + Math.random() * 7 + d * 6;
+    const cliff = Math.ceil(h / 1.3); for (let k = 0; k < cliff; k++) { gen.y -= 1.3; gen.g = -1.3; put(gen.y); }
+    gen.g = -0.8; ramp(18, -0.5); ramp(14, -0.35); gen.big = true;
+    for (let i = 0; i < 7; i++) coins.push({ x: lip + 4 + i * 3.2, y: ly + 3.6 + Math.sin(i / 6 * Math.PI) * 2.5 - i * 0.6, t: 0 });
+    return;
+  }
+  if (r < 0.3 + 0.12 + d * 0.12 && gen.x > 250) { // crevasse
+    ramp(10, -0.05); ramp(8, 0.35); const lipY = gen.y, len = Math.round(7 + Math.random() * 4 + d * 9), drop = 3 + len * 0.25;
+    gaps.push({ a: gen.x, b: gen.x + len, done: false });
+    for (let k = 0; k < len; k++) put(lipY - 26, true, lipY + 0.2 - (k / len) * drop);
+    gen.y = lipY - drop; gen.g = -0.5; put(gen.y); ramp(20, -0.35); gen.big = true;
+    for (let i = 0; i < 5; i++) coins.push({ x: gaps[gaps.length - 1].a + 2 + i * (len / 4), y: lipY + 3 + Math.sin(i / 4 * Math.PI) * 1.8, t: 0 });
+    return;
+  }
+  // open slope with rollers, rocks, coins and maybe a pick-up
+  const len = Math.round(70 + Math.random() * 90), g1 = -(0.24 + Math.random() * 0.22 + d * 0.08), x0 = gen.x;
+  ramp(len, g1, Math.random() < 0.6 ? 1 + Math.random() * 2 : 0, 28 + Math.random() * 18);
+  let last = x0 + (after ? 40 : 14); const nr = Math.floor(len / 55 * (0.5 + d * 1.2) + Math.random());
+  for (let i = 0; i < nr; i++) { const x = last + 24 + Math.random() * 30; if (x > x0 + len - 12) break; rocks.push({ x, h: 0.9 + Math.random() * 0.5 + d * 0.3, w: 1.1 + Math.random() * 0.5, seed: Math.random() * 9, hit: false }); last = x; }
+  const cx0 = x0 + 10 + Math.random() * (len - 40);
+  if (!rocks.some(k => k.x > cx0 - 4 && k.x < cx0 + 24)) coinLine(cx0, 6, 1.1, 3.2);
+  if (Math.random() < 0.28) { const px = x0 + len * 0.5; if (!rocks.some(k => Math.abs(k.x - px) < 6)) pups.push({ x: px, type: ['magnet', 'helmet', 'wind'][Math.floor(Math.random() * 3)], t: 0 }); }
+}
+function extend(to) { while (gen.x < to) feature(); }
+function trim(from) {
+  const n = Math.floor(from - T.x0); if (n < 400) return;
+  T.ys.splice(0, n); T.pit.splice(0, n); T.top.splice(0, n); T.x0 += n;
+  for (const a of [rocks, coins, pups, gaps]) { let i = 0; while (i < a.length && (a[i].x ?? a[i].b) < T.x0) i++; a.splice(0, i); }
+}
+
+/* ---------- state ---------- */
+const SKINS = {
+  blaze: { name: 'Blaze', jacket: '#ff7a1a', pants: '#1d2733', helm: '#f4f4f4', price: 0 },
+  glacier: { name: 'Glacier', jacket: '#2fa6e8', pants: '#16324a', helm: '#e6f6ff', price: 400 },
+  pine: { name: 'Pine', jacket: '#2e9d62', pants: '#22312a', helm: '#f2e9d0', price: 400 },
+  retro: { name: 'Retro', jacket: '#e0459b', pants: '#4b2fb0', helm: '#ffd23f', price: 900 },
+  ghost: { name: 'Ghost', jacket: '#f4f6fa', pants: '#c9d3e4', helm: '#9aa9c4', price: 1500 },
+  gold: { name: 'Gold', jacket: '#ffc83d', pants: '#1a1a1a', helm: '#fff3c2', price: 3000 },
+};
+const UPS = {
+  magnet: { name: 'Magnet', desc: l => `Pick-up lasts ${6 + 2 * l} s`, costs: [100, 250, 500, 900, 1500] },
+  wax: { name: 'Race wax', desc: l => `Faster skis, more forgiving landings (+${l * 4}%)`, costs: [150, 350, 700, 1200, 2000] },
+  luck: { name: 'Lucky coins', desc: l => `${l * 6}% of coins are gold (worth 5)`, costs: [120, 300, 600, 1000, 1700] },
+};
+const MTPL = {
+  dist: { t: n => `Ski ${fmt(n)} m in one run`, n: l => 500 + l * 350 },
+  flips: { t: n => `Land ${n} backflips in one run`, n: l => 2 + l },
+  multi: { t: n => n >= 3 ? 'Land a triple backflip' : 'Land a double backflip', n: l => l >= 5 ? 3 : 2, s: 'maxFlips' },
+  coins: { t: n => `Collect ${n} coins in one run`, n: l => 20 + l * 15 },
+  speed: { t: n => `Reach ${n} km/h`, n: l => Math.min(112, 68 + l * 5), s: 'maxSpeed' },
+  perfect: { t: n => `Land ${n} perfect landings`, n: l => 2 + l },
+  air: { t: n => `Spend ${n} s in the air in one run`, n: l => 6 + l * 4 },
+  gaps: { t: n => `Clear ${n} crevasses in one run`, n: l => 1 + l },
+  combo: { t: n => `Reach a x${n} combo`, n: l => 3 + Math.floor(l / 2), s: 'bestCombo' },
+};
+function newMission(skip) {
+  const keys = Object.keys(MTPL).filter(k => !skip.includes(k)), k = keys[Math.floor(Math.random() * keys.length)];
+  return { k, n: MTPL[k].n(save.mLevel), done: false };
+}
+if (!save.missions) { save.missions = []; for (let i = 0; i < 3; i++) save.missions.push(newMission(save.missions.map(m => m.k))); store(); }
+
+let state = 'menu', demo = true, bot = false;
+const P = {}, cam = { x: 0, y: 0, z: 14 }, av = { x: -40, v: 10 };
+let run = null, trail = [], parts = [], flakes = [], hold = false, time = 0, shake = 0;
+window.PR = { P, av, get state() { return state; }, get run() { return run; }, rocks, gaps, ground, isPit, step: (n, dt) => { for (let i = 0; i < n; i++) update(dt || 1 / 120); }, press, release, start, save, set bot(v) { bot = v; }, crashes: [] };
+
+function reset(isDemo) {
+  demo = isDemo; T.x0 = 0; T.ys.length = T.pit.length = T.top.length = 0; rocks.length = coins.length = pups.length = gaps.length = 0;
+  Object.assign(gen, { x: 0, y: 0, g: -0.3, n: 0 }); put(0); extend(400);
+  Object.assign(P, { x: 4, y: ground(4), v: isDemo ? 18 : 9, vx: 0, vy: 0, a: Math.atan(slopeAt(4)), w: 0, ground: true, air: 0, rot: 0, coy: 0, buf: 0, shield: isDemo ? 0 : 0, magnet: 0, wind: 0, gtime: 0, dead: false, crashT: 0, flash: 0 });
+  Object.assign(av, { x: -45, v: 9 });
+  trail = []; parts = []; time = 0; hold = false;
+  run = { score: 0, trick: 0, coins: 0, dist: 0, flips: 0, maxFlips: 0, maxSpeed: 0, perfect: 0, air: 0, gaps: 0, combo: 0, bestCombo: 0, comboT: 0, startY: P.y, minY: P.y, cause: '', newMis: [] };
+  cam.x = P.x + 10; cam.y = P.y;
+}
+
+/* ---------- input ---------- */
+function press() {
+  hold = true; if (state !== 'play' && !demo) return;
+  if (P.dead) return;
+  // skimming over a bump counts as on the snow, so a tap always jumps when you are close to the ground
+  if (P.ground || P.coy > 0 || (P.y - ground(P.x) < 0.9 && P.air > 0)) jump(); else P.buf = 0.14;
+}
+function release() { hold = false; }
+function jump() {
+  const th = Math.atan(slopeAt(P.x));
+  if (P.ground) { P.vx = P.v * Math.cos(th); P.vy = P.v * Math.sin(th) + JUMP; } else P.vy = Math.max(P.vy, P.vx * Math.tan(th)) + JUMP;
+  P.ground = false; P.coy = 0; P.air = 0; P.rot = 0; P.w = 0; P.buf = 0; if (!demo) Snd.jump();
+  for (let i = 0; i < 8; i++) puff(P.x, P.y, 0.6);
+}
+cv.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); press(); });
+addEventListener('pointerup', release); addEventListener('pointercancel', release);
+addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowUp') { if (!e.repeat) { Snd.init(); press(); } e.preventDefault(); } if (e.code === 'Escape' && state === 'play') pause(); });
+addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') release(); });
+
+/* ---------- simulation ---------- */
+const wax = () => save.up.wax;
+function update(dt) {
+  time += dt;
+  if (P.dead) { crashStep(dt); return; }
+  const drag = 0.006 * (1 - wax() * 0.04);
+  if (demo || bot) autopilot();
+  if (P.ground) {
+    const th = Math.atan(slopeAt(P.x));
+    let acc = -GRAV * Math.sin(th) - MU * GRAV * Math.cos(th) - drag * P.v * P.v;
+    if (P.wind > 0) acc += 9;
+    if (P.flash > 0) acc += 7;
+    P.v = clamp(P.v + acc * dt, MINV, 38);
+    const vx = P.v * Math.cos(th), vy = P.v * Math.sin(th), nx = P.x + vx * dt;
+    const by = P.y + vy * dt - 0.5 * GRAV * dt * dt, gy = ground(nx);
+    P.a += wrap(th - P.a) * Math.min(1, dt * 14);
+    if (by > gy + 0.015) { P.ground = false; P.vx = vx; P.vy = vy - GRAV * dt; P.x = nx; P.y = by; P.air = 0; P.rot = 0; P.w = 0; P.coy = 0.1; }
+    else { P.x = nx; P.y = gy; P.gtime += dt; if (P.buf > 0) jump(); }
+    if (P.ground && P.v > 9 && Math.random() < P.v / 60) spray();
+  } else {
+    P.coy -= dt; P.buf -= dt; P.air += dt;
+    const sp = Math.hypot(P.vx, P.vy); P.vy -= GRAV * dt + drag * sp * P.vy * dt; P.vx -= drag * sp * P.vx * dt;
+    if (P.wind > 0) P.vx += 4 * dt;
+    P.x += P.vx * dt; P.y += P.vy * dt;
+    const target = hold && P.air > 0.02 ? FLIP : 0;
+    P.w += (target - P.w) * Math.min(1, dt * (hold ? 7 : 10));
+    let da = P.w * dt;
+    if (!hold) { // line up with the snow you are about to land on
+      const h = P.y - ground(P.x), k = clamp((h - 2) / 7, 0, 1), slope = Math.atan(slopeAt(P.x + P.vx * 0.25));
+      const want = lerp(slope, clamp(Math.atan2(P.vy, P.vx), -1.1, 0.7), k * 0.5);
+      da += wrap(want - P.a) * Math.min(1, dt * (h < 5 ? 5 : 2.8)); }
+    P.a += da; P.rot += da;
+    const gy = ground(P.x);
+    if (P.y <= gy) land(gy);
+    else if (isPit(P.x) && P.y < topAt(P.x) - 2.5) crash('Fell into a crevasse');
+  }
+  // rocks
+  for (const k of rocks) {
+    if (k.hit || Math.abs(k.x - P.x) > k.w * 0.5 + 0.35) continue;
+    if (P.y - ground(k.x) < k.h - 0.15) { if (P.shield) { P.shield = 0; k.hit = true; smash(k); toast('Helmet saved you'); if (run) run.smashed = 1; } else { k.hit = true; crash('Hit a rock'); return; } }
+  }
+  // gaps cleared
+  for (const g of gaps) if (!g.done && P.x > g.b + 1 && P.ground) { g.done = true; if (!demo) { run.gaps++; addTrick(100, 'Crevasse cleared'); } }
+  // pick-ups
+  const bx = P.x, by = P.y + 1;
+  for (const c of coins) {
+    if (c.taken) continue; if (c.y === null) c.y = ground(c.x) + c.dy;
+    let dx = c.x - bx, dy = c.y - by;
+    if (P.magnet > 0 && dx * dx + dy * dy < 90) { c.x -= dx * Math.min(1, dt * 9); c.y -= dy * Math.min(1, dt * 9); dx = c.x - bx; dy = c.y - by; }
+    if (dx * dx + dy * dy < 1.4) { c.taken = true; if (!demo) { const gold = Math.random() < save.up.luck * 0.06; run.coins += gold ? 5 : 1; Snd.coin(); } sparkle(c.x, c.y, '#ffd34d'); }
+  }
+  for (const u of pups) {
+    if (u.taken) continue; const uy = ground(u.x) + 1.4, dx = u.x - bx, dy = uy - by;
+    if (dx * dx + dy * dy < 2.2) { u.taken = true; if (demo) continue; Snd.pick(); sparkle(u.x, uy, '#9fe7ff');
+      if (u.type === 'magnet') { P.magnet = 6 + 2 * save.up.magnet; toast('Magnet'); }
+      else if (u.type === 'helmet') { P.shield = 1; toast('Helmet: one free crash'); }
+      else { P.wind = 3; toast('Tailwind'); } }
+  }
+  P.magnet = Math.max(0, P.magnet - dt); P.wind = Math.max(0, P.wind - dt); P.flash = Math.max(0, P.flash - dt);
+  // avalanche
+  av.v = time < 6 ? 8 + time * 1.2 : Math.min(32, 14 + P.x / 180);
+  av.x += av.v * dt; if (av.x < P.x - 80) av.x = P.x - 80;
+  if (!demo && av.x > P.x - 1) { crash('Buried by the avalanche'); return; }
+  if (demo && av.x > P.x - 30) av.x = P.x - 30;
+  // run stats
+  if (!demo) {
+    const sp = (P.ground ? P.v : Math.min(38, Math.hypot(P.vx, P.vy))) * 3.6;
+    run.maxSpeed = Math.max(run.maxSpeed, sp); run.dist = Math.max(run.dist, P.x - 4); run.minY = Math.min(run.minY, P.y);
+    if (!P.ground) run.air += dt;
+    if (P.ground && run.combo) { run.comboT += dt; if (run.comboT > 3) { run.combo = 0; } }
+    run.score = Math.floor(run.dist) + run.trick;
+  }
+  extend(P.x + 420); trim(P.x - 120);
+  const lt = trail[trail.length - 1];
+  if (P.ground && (!lt || P.x - lt[0] > 0.6)) { trail.push([P.x, P.y]); if (trail.length > 160) trail.shift(); }
+  else if (!P.ground && lt) trail.push(null);
+}
+
+function land(gy) {
+  const th = Math.atan(slopeAt(P.x)), diff = Math.abs(wrap(P.a - th));
+  P.y = gy;
+  if (isPit(P.x)) { crash('Fell into a crevasse'); return; }
+  const tol = 0.42 + wax() * 0.035, flips = Math.floor((P.rot + 0.9) / (2 * Math.PI));
+  if (diff > tol) { if (P.shield) { P.shield = 0; toast('Helmet saved you'); } else { crash(flips > 0 ? 'Under-rotated the flip' : 'Bad landing'); return; } }
+  const perfect = diff < 0.14;
+  let v = P.vx * Math.cos(th) + P.vy * Math.sin(th);
+  v = Math.max(MINV, v * (perfect ? 1 : 0.94)) + flips * 2.2;
+  P.v = Math.min(v, 38); P.ground = true; P.a = th; P.gtime = 0;
+  for (let i = 0; i < 14; i++) puff(P.x, P.y, 1);
+  shake = Math.min(6, Math.abs(P.vy) * 0.25);
+  if (demo) return;
+  Snd.land(perfect);
+  let pts = 0; const words = [];
+  if (flips > 0) { pts += 150 * flips; words.push(flips === 1 ? 'Backflip' : flips === 2 ? 'Double backflip' : flips === 3 ? 'Triple backflip' : flips + 'x backflip'); run.flips += flips; run.maxFlips = Math.max(run.maxFlips, flips); }
+  if (P.air > 1.4) { pts += Math.floor(P.air * 30); words.push('Big air ' + P.air.toFixed(1) + ' s'); }
+  if (perfect && (flips || P.air > 0.7)) { pts += 60; words.push('Perfect landing'); run.perfect++; P.flash = 1; }
+  if (pts) addTrick(pts, words.join(' + '));
+}
+function addTrick(pts, text) {
+  run.combo++; run.comboT = 0; run.bestCombo = Math.max(run.bestCombo, run.combo);
+  const mult = 1 + (run.combo - 1) * 0.5, got = Math.round(pts * mult);
+  run.trick += got; Snd.trick(run.combo);
+  const c = $('#combo'); c.innerHTML = `<b>+${fmt(got)}</b><span>${text}${run.combo > 1 ? ` · combo x${run.combo}` : ''}</span>`;
+  c.classList.remove('show'); void c.offsetWidth; c.classList.add('show');
+}
+function crash(cause) {
+  if (P.dead) return;
+  const sp = P.ground ? P.v : P.vx; P.dead = true; P.crashT = 0; P.ground = false; P.vx = sp * 0.45; P.vy = 5; P.w = 9;
+  if (!demo) { run.cause = cause; Snd.crash(); } window.PR.crashes.push([cause, Math.round(P.x)]);
+  shake = 10; for (let i = 0; i < 30; i++) puff(P.x, P.y + 0.5, 2.2);
+}
+function crashStep(dt) {
+  P.crashT += dt; P.vy -= GRAV * dt; P.x += P.vx * dt; P.y += P.vy * dt; P.a += P.w * dt;
+  const gy = ground(P.x); if (P.y < gy && !isPit(P.x)) { P.y = gy; P.vy = Math.abs(P.vy) * 0.3; P.vx *= 0.7; P.w *= 0.6; }
+  if (isPit(P.x) && P.y < topAt(P.x) - 30) P.vy = 0;
+  av.x += av.v * dt * 0.8;
+  if (P.crashT > 1.4) { if (demo) reset(true); else gameOver(); }
+}
+// the menu skier plays itself
+function autopilot() {
+  if (P.dead) return;
+  const look = (P.ground ? P.v : P.vx) * 0.36, low = P.ground || (P.y - ground(P.x) < 0.9 && P.vy < 2);
+  if (low) {
+    const danger = rocks.some(k => !k.hit && k.x > P.x && k.x - P.x < look) || (isPit(P.x + P.v * 0.12) && !isPit(P.x));
+    const lip = slopeAt(P.x) > 0.25 && slopeAt(P.x + 2) < -0.5;
+    if (danger || lip) press(); else release();
+  } else {
+    if (P.air < 0.02) { let x = P.x, y = P.y, vx = P.vx, vy = P.vy, t = 0;
+      while (t < 4) { vy -= GRAV * 0.02; x += vx * 0.02; y += vy * 0.02; t += 0.02; if (y < ground(x)) break; }
+      P.plan = isPit(x) ? 0 : Math.max(0, Math.floor((t - 0.55) / 0.95)); }
+    hold = P.air > 0.03 && P.rot < 2 * Math.PI * (P.plan || 0) - 0.95;
+  }
+}
+
+/* ---------- particles ---------- */
+function puff(x, y, s) { parts.push({ x, y: y + 0.2, vx: (Math.random() - 0.3) * 4 * s, vy: Math.random() * 3 * s, life: 0.6 + Math.random() * 0.5, t: 0, r: 0.15 + Math.random() * 0.3 * s, c: '#fff' }); }
+function spray() { parts.push({ x: P.x - 0.6, y: P.y + 0.15, vx: -P.v * 0.15 - Math.random() * 2, vy: 1 + Math.random() * 2.5, life: 0.5, t: 0, r: 0.1 + Math.random() * 0.18, c: '#fff' }); }
+function sparkle(x, y, c) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; parts.push({ x, y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 0.4, t: 0, r: 0.12, c, g: 0 }); } }
+function smash(k) { for (let i = 0; i < 16; i++) parts.push({ x: k.x, y: ground(k.x) + 0.5, vx: (Math.random() - 0.5) * 8, vy: Math.random() * 7, life: 0.9, t: 0, r: 0.15 + Math.random() * 0.2, c: '#6d7a8c' }); }
+for (let i = 0; i < 70; i++) flakes.push({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.6, d: Math.random() * 6 });
+
+/* ---------- drawing ---------- */
+const PAL = [ // dawn, day, dusk, night
+  { st: '#5b6fb0', sb: '#f7c9a8', m: ['#b4a7c4', '#8f86ad', '#6c6993'], sun: '#ffe3b5', snow: '#fff4ee', shade: '#dcd3e6', rock: '#5d5870' },
+  { st: '#3f86d4', sb: '#c4e4f8', m: ['#a5c2dd', '#7f9fc4', '#5f80a8'], sun: '#fffbe0', snow: '#ffffff', shade: '#d3e3f3', rock: '#59677b' },
+  { st: '#3b3f7a', sb: '#f6a26b', m: ['#a07a9a', '#7d5f86', '#574a72'], sun: '#ffd08a', snow: '#fff1e6', shade: '#e0c9cf', rock: '#4f4560' },
+  { st: '#081329', sb: '#22375f', m: ['#2b3d63', '#203050', '#16233d'], sun: '#eef2ff', snow: '#cad7ef', shade: '#9fb1d3', rock: '#2a3550' },
+];
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, t) => { const x = hex(a), y = hex(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`; };
+function palette() {
+  const ph = ((cam.x / 4200) + 0.18) % 1, keys = [0, 0.1, 0.42, 0.55, 0.68, 0.92, 1], idx = [0, 1, 1, 2, 3, 3, 0];
+  let i = 0; while (ph > keys[i + 1]) i++;
+  const t = ease((ph - keys[i]) / (keys[i + 1] - keys[i])), A = PAL[idx[i]], B = PAL[idx[i + 1]];
+  return { ph, night: idx[i] === 3 && idx[i + 1] === 3 ? 1 : idx[i + 1] === 3 ? t : idx[i] === 3 ? 1 - t : 0, st: mix(A.st, B.st, t), sb: mix(A.sb, B.sb, t), m: A.m.map((c, k) => mix(c, B.m[k], t)), sun: mix(A.sun, B.sun, t), snow: mix(A.snow, B.snow, t), shade: mix(A.shade, B.shade, t), rock: mix(A.rock, B.rock, t) };
+}
+const sx = x => W * 0.5 + (x - cam.x) * cam.z, sy = y => H * 0.42 - (y - cam.y) * cam.z;
+function ridge(seed, x) { return Math.sin(x * 0.011 + seed) * 0.5 + Math.sin(x * 0.027 + seed * 2.3) * 0.3 + Math.sin(x * 0.061 + seed * 4.1) * 0.15 + Math.abs(Math.sin(x * 0.0045 + seed)) * 0.6; }
+function draw() {
+  const pal = palette(), sh = shake > 0.2 ? (Math.random() - 0.5) * shake : 0;
+  cx.save(); cx.translate(sh, sh * 0.6);
+  let g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, pal.st); g.addColorStop(1, pal.sb); cx.fillStyle = g; cx.fillRect(-10, -10, W + 20, H + 20);
+  // stars and aurora
+  if (pal.night > 0.02) {
+    cx.globalAlpha = pal.night; cx.fillStyle = '#fff';
+    for (let i = 0; i < 60; i++) { const x = ((i * 97.3 - cam.x * 0.02) % W + W) % W, y = (i * 53.7) % (H * 0.5); cx.fillRect(x, y, i % 7 ? 1.2 : 2, i % 7 ? 1.2 : 2); }
+    cx.globalAlpha = pal.night * 0.35; for (let k = 0; k < 3; k++) { cx.strokeStyle = k === 1 ? '#7dffc4' : '#5cd6ff'; cx.lineWidth = 26 - k * 6; cx.beginPath(); for (let x = -20; x <= W + 20; x += 20) { const y = H * (0.12 + k * 0.04) + Math.sin(x * 0.012 + time * 0.4 + k) * 22; x === -20 ? cx.moveTo(x, y) : cx.lineTo(x, y); } cx.stroke(); }
+    cx.globalAlpha = 1;
+  }
+  // sun or moon on an arc
+  const arc = pal.ph * Math.PI * 2, sunx = W * 0.72, suny = H * 0.5 - Math.sin(arc * 1.1 + 0.6) * H * 0.32;
+  g = cx.createRadialGradient(sunx, suny, 4, sunx, suny, 90); g.addColorStop(0, pal.sun); g.addColorStop(0.25, pal.sun); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.globalAlpha = 0.6; cx.fillRect(sunx - 90, suny - 90, 180, 180); cx.globalAlpha = 1;
+  cx.fillStyle = pal.sun; cx.beginPath(); cx.arc(sunx, suny, 18, 0, 7); cx.fill();
+  // mountains
+  [[0.05, 0.42, 0.22, 1.7], [0.12, 0.52, 0.17, 3.1], [0.25, 0.63, 0.13, 5.3]].forEach(([par, base, amp, seed], k) => {
+    cx.fillStyle = pal.m[k]; cx.beginPath(); cx.moveTo(-5, H);
+    for (let x = -5; x <= W + 10; x += 6) cx.lineTo(x, H * base - ridge(seed, x + cam.x * par * 14) * H * amp);
+    cx.lineTo(W + 10, H); cx.fill();
+    if (k === 0) { cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); for (let x = -5; x <= W + 10; x += 6) { const y = H * base - ridge(seed, x + cam.x * par * 14) * H * amp; x === -5 ? cx.moveTo(x, y) : cx.lineTo(x, y); } for (let x = W + 10; x >= -5; x -= 6) cx.lineTo(x, H * base - ridge(seed, x + cam.x * par * 14) * H * amp + 10); cx.fill(); }
+    if (k === 2) { // pine trees on the nearest ridge
+      cx.fillStyle = mix('#1a3048', '#0a1424', pal.night);
+      for (let x = -((cam.x * par * 14) % 23) - 23; x < W + 23; x += 23) {
+        const wx = Math.round((x + cam.x * par * 14) / 23), hsh = Math.sin(wx * 12.9898) * 43758.5453 % 1;
+        if (Math.abs(hsh) < 0.45) continue; const y = H * base - ridge(seed, x + cam.x * par * 14) * H * amp, h = 16 + Math.abs(hsh) * 16;
+        cx.beginPath(); cx.moveTo(x, y - h); cx.lineTo(x - h * 0.32, y + 2); cx.lineTo(x + h * 0.32, y + 2); cx.fill();
+      }
+    }
+  });
+  // terrain: crevasse walls first, then the snow
+  const x0 = cam.x - (W * 0.5) / cam.z - 2, x1 = cam.x + (W * 0.5) / cam.z + 2, step = Math.max(0.5, 4 / cam.z);
+  cx.fillStyle = mix('#2b4466', '#0d1a2e', pal.night); cx.beginPath(); cx.moveTo(sx(x0), H + 10);
+  for (let x = x0; x <= x1; x += step) cx.lineTo(sx(x), sy(topAt(x)) + 2); cx.lineTo(sx(x1), H + 10); cx.fill();
+  g = cx.createLinearGradient(0, sy(ground(cam.x)), 0, H); g.addColorStop(0, pal.snow); g.addColorStop(1, pal.shade);
+  cx.fillStyle = g; cx.beginPath(); cx.moveTo(sx(x0), H + 10);
+  for (let x = x0; x <= x1; x += step) cx.lineTo(sx(x), sy(ground(x))); cx.lineTo(sx(x1), H + 10); cx.fill();
+  cx.strokeStyle = pal.shade; cx.lineWidth = 2; cx.beginPath(); let pen = false;
+  for (let x = x0; x <= x1; x += step) { if (isPit(x)) { pen = false; continue; } const X = sx(x), Y = sy(ground(x)) + 3; pen ? cx.lineTo(X, Y) : cx.moveTo(X, Y); pen = true; } cx.stroke();
+  // ski tracks
+  cx.strokeStyle = 'rgba(120,140,170,.45)'; cx.lineWidth = 1.5; cx.beginPath(); pen = false;
+  for (const t of trail) { if (!t) { pen = false; continue; } const X = sx(t[0]), Y = sy(t[1]) + 1.5; pen ? cx.lineTo(X, Y) : cx.moveTo(X, Y); pen = true; } cx.stroke();
+  // rocks
+  for (const k of rocks) {
+    if (k.hit || k.x < x0 - 3 || k.x > x1 + 3) continue; const bx = sx(k.x), by = sy(ground(k.x)) + 3, w = k.w * cam.z, h = k.h * cam.z;
+    cx.fillStyle = pal.rock; cx.beginPath(); cx.moveTo(bx - w * 0.55, by); cx.lineTo(bx - w * 0.42, by - h * 0.62); cx.lineTo(bx - w * 0.1, by - h); cx.lineTo(bx + w * 0.3, by - h * 0.86); cx.lineTo(bx + w * 0.55, by - h * 0.3); cx.lineTo(bx + w * 0.6, by); cx.fill();
+    cx.fillStyle = pal.snow; cx.beginPath(); cx.moveTo(bx - w * 0.44, by - h * 0.6); cx.lineTo(bx - w * 0.1, by - h - 1.5); cx.lineTo(bx + w * 0.32, by - h * 0.88); cx.lineTo(bx + w * 0.1, by - h * 0.72); cx.lineTo(bx - w * 0.2, by - h * 0.78); cx.fill();
+  }
+  // coins and pick-ups
+  for (const c of coins) {
+    if (c.taken || c.x < x0 || c.x > x1) continue; const y = c.y === null ? ground(c.x) + c.dy : c.y, X = sx(c.x), Y = sy(y), r = 0.42 * cam.z, s = Math.abs(Math.cos(time * 4 + c.x));
+    cx.fillStyle = '#d98b00'; cx.beginPath(); cx.ellipse(X, Y, r * Math.max(0.15, s), r, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#ffd34d'; cx.beginPath(); cx.ellipse(X, Y, r * Math.max(0.1, s) * 0.78, r * 0.78, 0, 0, 7); cx.fill();
+  }
+  for (const u of pups) {
+    if (u.taken || u.x < x0 || u.x > x1) continue; const X = sx(u.x), Y = sy(ground(u.x) + 1.4 + Math.sin(time * 3) * 0.2), r = 0.7 * cam.z;
+    cx.fillStyle = 'rgba(255,255,255,.25)'; cx.beginPath(); cx.arc(X, Y, r * 1.35, 0, 7); cx.fill();
+    cx.fillStyle = u.type === 'magnet' ? '#e8434b' : u.type === 'helmet' ? '#2fa6e8' : '#2ec27e'; cx.beginPath(); cx.arc(X, Y, r, 0, 7); cx.fill();
+    icon(u.type, X, Y, r * 0.62);
+  }
+  drawSkier();
+  // particles
+  for (const p of parts) { cx.globalAlpha = Math.max(0, 1 - p.t / p.life); cx.fillStyle = p.c; cx.beginPath(); cx.arc(sx(p.x), sy(p.y), Math.max(1, p.r * cam.z), 0, 7); cx.fill(); }
+  cx.globalAlpha = 1;
+  drawAvalanche(pal);
+  // warn about rocks and crevasses that are still off screen
+  const ahead = (P.ground ? P.v : P.vx) * 1.6;
+  for (const k of rocks.filter(k => !k.hit && k.x > x1 - 1 && k.x < P.x + ahead).concat(gaps.filter(g => g.a > x1 - 1 && g.a < P.x + ahead).map(g => ({ x: g.a, gap: 1 })))) {
+    const Y = clamp(sy(ground(k.x)) - 18, 70, H - 40), X = W - 16, a = 0.55 + 0.45 * Math.sin(time * 10);
+    cx.globalAlpha = a; cx.fillStyle = k.gap ? '#2fa6e8' : '#ff5a3c'; cx.beginPath(); cx.moveTo(X + 10, Y); cx.lineTo(X - 6, Y - 11); cx.lineTo(X - 6, Y + 11); cx.fill(); cx.globalAlpha = 1;
+  }
+  cx.restore();
+  // falling snow
+  cx.fillStyle = 'rgba(255,255,255,.8)';
+  for (const f of flakes) { const X = ((f.x * W - cam.x * cam.z * 0.25 * f.s) % W + W) % W, Y = ((f.y * H + time * 30 * f.s) % H + H) % H; cx.globalAlpha = 0.3 + f.s * 0.3; cx.beginPath(); cx.arc(X + Math.sin(time + f.d) * 6, Y, f.s, 0, 7); cx.fill(); }
+  cx.globalAlpha = 1;
+}
+function icon(t, X, Y, r) {
+  cx.strokeStyle = '#fff'; cx.fillStyle = '#fff'; cx.lineWidth = Math.max(2, r * 0.32); cx.lineCap = 'round';
+  if (t === 'magnet') { cx.beginPath(); cx.arc(X, Y - r * 0.1, r * 0.6, Math.PI, 0, true); cx.moveTo(X - r * 0.6, Y - r * 0.1); cx.lineTo(X - r * 0.6, Y - r * 0.7); cx.moveTo(X + r * 0.6, Y - r * 0.1); cx.lineTo(X + r * 0.6, Y - r * 0.7); cx.stroke(); }
+  else if (t === 'helmet') { cx.beginPath(); cx.arc(X, Y + r * 0.25, r * 0.75, Math.PI, 0); cx.closePath(); cx.fill(); }
+  else { cx.beginPath(); for (let i = 0; i < 3; i++) { cx.moveTo(X - r * 0.8, Y - r * 0.5 + i * r * 0.5); cx.lineTo(X + r * (0.5 - i * 0.2), Y - r * 0.5 + i * r * 0.5); } cx.stroke(); }
+  cx.lineCap = 'butt';
+}
+function drawSkier() {
+  const s = SKINS[save.skin] || SKINS.blaze, z = cam.z * 1.3, crouch = P.ground ? (P.v > 22 ? 0.55 : 0.25) : hold ? 0.85 : 0.4, c = crouch;
+  cx.save(); cx.translate(sx(P.x), sy(P.y)); cx.rotate(-P.a);
+  if (P.shield) { cx.strokeStyle = 'rgba(140,210,255,.7)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0.1 * z, -1 * z, 1.4 * z, 0, 7); cx.stroke(); }
+  if (P.magnet > 0) { cx.strokeStyle = `rgba(232,67,75,${0.35 + 0.25 * Math.sin(time * 10)})`; cx.lineWidth = 2; cx.beginPath(); cx.arc(0.1 * z, -1 * z, 2.2 * z, 0, 7); cx.stroke(); }
+  const L = (x1, y1, x2, y2, w, col) => { cx.strokeStyle = col; cx.lineWidth = w * z; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x1 * z, -y1 * z); cx.lineTo(x2 * z, -y2 * z); cx.stroke(); };
+  if (!(P.dead && P.crashT > 0.05)) { L(-1.05, 0.06, 1.05, 0.06, 0.1, '#14191c'); L(1.0, 0.06, 1.22, 0.24, 0.1, '#14191c'); }
+  const hip = [-0.12, 1.0 - c * 0.36], knee = [0.28, 0.55 - c * 0.18], sh = [0.18 + c * 0.25, 1.6 - c * 0.5], head = [sh[0] + 0.12, sh[1] + 0.32];
+  L(0, 0.15, knee[0], knee[1], 0.24, s.pants); L(knee[0], knee[1], hip[0], hip[1], 0.26, s.pants);
+  L(hip[0], hip[1], sh[0], sh[1], 0.42, s.jacket);
+  const hand = [sh[0] + 0.45, sh[1] - 0.45 + (P.ground ? 0 : 0.2)];
+  L(sh[0], sh[1], hand[0], hand[1], 0.17, s.jacket); L(hand[0], hand[1], hand[0] - 0.9, hand[1] - 0.95, 0.05, '#2d3640');
+  cx.fillStyle = '#f1c7a5'; cx.beginPath(); cx.arc(head[0] * z, -head[1] * z, 0.2 * z, 0, 7); cx.fill();
+  cx.fillStyle = s.helm; cx.beginPath(); cx.arc(head[0] * z, -head[1] * z, 0.23 * z, Math.PI * 0.95, Math.PI * 2.05); cx.fill();
+  cx.fillStyle = '#ff9d2e'; cx.fillRect((head[0] + 0.02) * z, -(head[1] + 0.05) * z, 0.22 * z, 0.1 * z);
+  cx.restore();
+}
+function drawAvalanche(pal) {
+  const fx = sx(av.x); if (fx < -60) return;
+  const gy = sy(ground(av.x));
+  let g = cx.createLinearGradient(fx - 160, 0, fx + 30, 0); g.addColorStop(0, 'rgba(240,246,255,.95)'); g.addColorStop(1, 'rgba(240,246,255,0)');
+  cx.fillStyle = g; cx.fillRect(-10, 0, fx + 30, H);
+  for (let i = 0; i < 14; i++) {
+    const k = i / 13, r = (1.6 + Math.sin(time * 3 + i) * 0.4 + k * 2.5) * cam.z, x = fx - k * 8 * cam.z + Math.sin(time * 4 + i * 2) * 4, y = gy - (k * 11 + Math.sin(time * 2 + i) * 0.6) * cam.z;
+    cx.fillStyle = i % 3 ? pal.snow : pal.shade; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
+  }
+}
+
+/* ---------- camera & loop ---------- */
+function camera(dt) {
+  const sp = P.ground ? P.v : Math.hypot(P.vx, P.vy), zt = Math.min(W / (26 + sp * 0.2), H / (20 + sp * 0.2));
+  cam.z += (zt - cam.z) * Math.min(1, dt * 2);
+  const tx = P.x + 0.24 * W / cam.z, ty = P.ground ? P.y : Math.max(P.y - 2, ground(P.x + 8) + 2);
+  cam.x += (tx - cam.x) * Math.min(1, dt * 6); cam.y += (ty - cam.y) * Math.min(1, dt * 3.5);
+  if (Math.abs(cam.x - tx) > 60) cam.x = tx;
+}
+let last = performance.now(), acc = 0, hudT = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (state === 'play' || state === 'menu' || state === 'over') {
+    acc += dt; while (acc >= 1 / 120) { if (state !== 'over') update(1 / 120); acc -= 1 / 120; }
+    for (const p of parts) { p.t += dt; p.vy -= (p.g ?? 9) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+    parts = parts.filter(p => p.t < p.life); if (parts.length > 260) parts.splice(0, parts.length - 260);
+    camera(dt); shake *= Math.pow(0.02, dt);
+    if (state === 'play') { Snd.wind(P.ground ? P.v : Math.hypot(P.vx, P.vy), !P.ground); hudT -= dt; if (hudT < 0) { hud(); hudT = 0.1; } }
+  }
+  draw(); requestAnimationFrame(frame);
+}
+
+/* ---------- HUD and screens ---------- */
+let toastT;
+function toast(t) { if (demo) return; const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
+function hud() {
+  $('#score').textContent = fmt(run.score); $('#dist').textContent = fmt(run.dist) + ' m'; $('#coins').textContent = fmt(save.coins + run.coins);
+  const gap = Math.max(0, P.x - av.x), a = $('#avl'); a.textContent = 'Avalanche ' + Math.round(gap) + ' m'; a.classList.toggle('near', gap < 25);
+  $('#warn').style.opacity = gap < 25 ? (1 - gap / 25).toFixed(2) : 0;
+  $('#pups').innerHTML = (P.magnet > 0 ? `<div>Magnet ${Math.ceil(P.magnet)} s</div>` : '') + (P.wind > 0 ? '<div>Tailwind</div>' : '') + (P.shield ? '<div>Helmet</div>' : '');
+  // missions as you go
+  for (const m of save.missions) if (!m.done && progress(m) >= m.n) { m.done = true; run.newMis.push(m); toast('Mission done: ' + MTPL[m.k].t(m.n)); }
+  // tutorial hints
+  if (save.tut < 2) {
+    const h = $('#hint'); let t = '';
+    if (save.tut === 0) { t = run.dist < 8 ? 'Tap to jump' : ''; if (run.flips) save.tut = 1; else if (!P.ground && P.air > 0.25) t = 'Hold to backflip'; else if (P.ground && run.dist > 70) t = 'Tap at the top of a ramp, then hold'; }
+    else if (save.tut === 1) { t = run.dist < 6 ? 'Land with your skis parallel to the slope' : ''; if (run.dist > 6) save.tut = 2; }
+    h.hidden = !t; h.textContent = t;
+  } else $('#hint').hidden = true;
+}
+function progress(m) { const k = MTPL[m.k].s || m.k; return k === 'maxSpeed' ? Math.floor(run.maxSpeed) : k === 'air' ? Math.floor(run.air) : run[k] || 0; }
+function show(id) { for (const p of $$('.panel')) p.hidden = p.id !== id; }
+function menu() {
+  state = 'menu'; reset(true); show('menu'); $('#hudwrap').hidden = true; $('#warn').style.opacity = 0; $('#pups').innerHTML = ''; $('#hint').hidden = true;
+  $('#mbest').textContent = fmt(save.best); $('#mcoins').textContent = fmt(save.coins); $('#mtop').textContent = Math.round(save.topSpeed);
+  $('#sound').textContent = save.muted ? 'Sound off' : 'Sound on'; $('#sound').setAttribute('aria-pressed', !save.muted);
+  if (Snd.wg) Snd.wg.gain.value = 0;
+}
+function start() {
+  reset(false); state = 'play'; show(null); $('#hudwrap').hidden = false;
+  if (save.helmets > 0) { save.helmets--; P.shield = 1; store(); }
+  hud();
+}
+function pause() { if (state !== 'play') return; state = 'paused'; show('pause'); if (Snd.wg) Snd.wg.gain.value = 0; }
+function gameOver() {
+  state = 'over'; $('#hudwrap').hidden = true; $('#warn').style.opacity = 0; $('#pups').innerHTML = ''; $('#hint').hidden = true; if (Snd.wg) Snd.wg.gain.value = 0;
+  const newBest = run.score > save.best, newTop = run.maxSpeed > save.topSpeed;
+  save.coins += run.coins; save.runs++; if (newBest) save.best = run.score; if (newTop) save.topSpeed = run.maxSpeed;
+  // missions: pay out and replace
+  let reward = 0; const doneNow = [];
+  for (const m of save.missions) if (!m.done && progress(m) >= m.n) { m.done = true; run.newMis.push(m); }
+  save.missions = save.missions.map(m => { if (!m.done) return m; m.r = 40 * save.mLevel; reward += m.r; doneNow.push(m); save.mDone++; if (save.mDone % 3 === 0) save.mLevel++; return null; })
+    .map((m, i, a) => m || newMission(a.filter(Boolean).map(x => x.k)));
+  save.coins += reward; store();
+  const vert = Math.max(0, run.startY - run.minY), nb = '<span class="nb">NEW</span>';
+  $('#card').innerHTML = `<div class="hd"><b>Run ${save.runs}</b><span>${run.cause}</span></div>
+    <div class="big">${fmt(run.score)}<small>pts</small>${newBest ? nb : ''}</div>
+    <div class="cg"><div><small>Max speed</small><b>${run.maxSpeed.toFixed(1)} km/h</b>${newTop ? nb : ''}</div><div><small>Ski distance</small><b>${(run.dist / 1000).toFixed(2)} km</b></div>
+    <div><small>Vertical</small><b>${fmt(vert)} m</b></div><div><small>Airtime</small><b>${run.air.toFixed(1)} s</b></div>
+    <div><small>Backflips</small><b>${run.flips}</b></div><div><small>Best combo</small><b>x${Math.max(1, run.bestCombo)}</b></div></div>`;
+  $('#reward').innerHTML = `+${fmt(run.coins)} coins` + (reward ? ` · +${fmt(reward)} for missions` : '');
+  $('#overmis').innerHTML = doneNow.map(m => `<div class="mis done"><div class="t">${MTPL[m.k].t(m.n)}<small>Done · +${m.r} coins</small></div></div>`).join('');
+  show('over');
+}
+function renderShop(tab) {
+  $('#scoins').textContent = fmt(save.coins);
+  $$('#shop .tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+  let h = '';
+  if (tab === 'up') {
+    for (const [k, u] of Object.entries(UPS)) {
+      const l = save.up[k], cost = u.costs[l];
+      h += `<div class="item"><div class="t">${u.name}<small>${u.desc(l)}</small><div class="dots">${u.costs.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>
+        <button class="buy" data-up="${k}" ${cost === undefined || save.coins < cost ? 'disabled' : ''}>${cost === undefined ? 'Max' : `<i class="coin"></i>${fmt(cost)}`}</button></div>`;
+    }
+    h += `<div class="item"><div class="t">Helmet<small>Start a run with a helmet that saves you from one crash. You have ${save.helmets}.</small></div>
+      <button class="buy" data-helmet ${save.coins < 150 || save.helmets >= 5 ? 'disabled' : ''}>${save.helmets >= 5 ? 'Full' : '<i class="coin"></i>150'}</button></div>`;
+  } else {
+    for (const [k, s] of Object.entries(SKINS)) {
+      const own = save.skins.includes(k), on = save.skin === k;
+      h += `<div class="item"><span class="sw" style="background:linear-gradient(135deg,${s.jacket} 55%,${s.pants} 55%)"></span><div class="t">${s.name}<small>${on ? 'Wearing' : own ? 'Owned' : 'Jacket and trousers'}</small></div>
+        <button class="buy" data-skin="${k}" ${on || (!own && save.coins < s.price) ? 'disabled' : ''}>${on ? 'On' : own ? 'Wear' : `<i class="coin"></i>${fmt(s.price)}`}</button></div>`;
+    }
+  }
+  $('#shoplist').innerHTML = h; shopTab = tab;
+}
+let shopTab = 'up', back = 'menu';
+function renderMissions() {
+  $('#mislevel').textContent = `Level ${save.mLevel} · each mission pays ${40 * save.mLevel} coins`;
+  $('#mislist').innerHTML = save.missions.map(m => `<div class="mis"><div class="t">${MTPL[m.k].t(m.n)}<small>Finish it in a single run</small></div></div>`).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; Snd.init();
+  if (b.dataset.up) { const k = b.dataset.up, c = UPS[k].costs[save.up[k]]; if (save.coins >= c) { save.coins -= c; save.up[k]++; store(); Snd.buy(); renderShop('up'); } }
+  else if (b.hasAttribute('data-helmet')) { if (save.coins >= 150 && save.helmets < 5) { save.coins -= 150; save.helmets++; store(); Snd.buy(); renderShop('up'); } }
+  else if (b.dataset.skin) { const k = b.dataset.skin, s = SKINS[k]; if (save.skins.includes(k)) save.skin = k; else if (save.coins >= s.price) { save.coins -= s.price; save.skins.push(k); save.skin = k; Snd.buy(); } store(); renderShop('skin'); }
+  else if (b.dataset.tab) renderShop(b.dataset.tab);
+  else if (b.hasAttribute('data-close')) { if (back === 'over') show('over'); else menu(); }
+});
+$('#play').onclick = start; $('#again').onclick = start; $('#tomenu').onclick = menu; $('#quit').onclick = () => { crash('Quit'); P.crashT = 9; gameOver(); };
+$('#openshop').onclick = () => { back = 'menu'; renderShop('up'); show('shop'); };
+$('#overshop').onclick = () => { back = 'over'; renderShop('up'); show('shop'); };
+$('#openmis').onclick = () => { back = 'menu'; renderMissions(); show('mispanel'); };
+$('#howbtn').onclick = () => { back = 'menu'; show('how'); };
+$('#sound').onclick = () => { Snd.init(); Snd.mute(!save.muted); menu(); };
+$('#pausebtn').onclick = e => { e.stopPropagation(); pause(); };
+$('#pausebtn').addEventListener('pointerdown', e => e.stopPropagation());
+$('#resume').onclick = () => { state = 'play'; show(null); last = performance.now(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+menu(); requestAnimationFrame(frame);
+}
+</script>
+<script>
+(function(){
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function(){});
+  var box = document.querySelector('#menu .box');
+  if (box) { var a = document.createElement('a'); a.href = '../'; a.textContent = '\u2190 All games'; a.style.cssText = 'display:block;text-align:center;color:inherit;opacity:.75;font-size:15px;font-weight:700;text-decoration:none;padding:10px'; box.appendChild(a); }
+})();
+</script>
+</body>
+</html>
