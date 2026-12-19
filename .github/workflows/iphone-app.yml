@@ -3,7 +3,6 @@ name: iPhone-app bouwen
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/games/**', 'docs/.nojekyll']
   workflow_dispatch:
 
 permissions:

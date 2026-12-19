@@ -13,7 +13,6 @@ xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=17.0 -fobjc-arc -f
   -o "$APP/Pistelog"
 
 cp -R docs "$APP/www"
-rm -rf "$APP/www/games"   # de games staan los op GitHub Pages
 cp ios/icons/*.png "$APP/"
 cp ios/Info.plist "$APP/Info.plist"
 if [ -n "${GITHUB_REPOSITORY:-}" ]; then
